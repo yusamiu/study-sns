@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1785739143856,
+      "tag": "0000_vengeful_banshee",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785740730717,
+      "tag": "0001_strong_tyrannus",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785744899230,
+      "tag": "0002_spotty_power_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1785745864546,
+      "tag": "0003_blue_shape",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1785746507083,
+      "tag": "0004_faulty_thor_girl",
+      "breakpoints": true
+    }
+  ]
+}

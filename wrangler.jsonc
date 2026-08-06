@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-sns-app",
+  "compatibility_date": "2026-08-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "study-sns-db",
+      "database_id": "117e14cf-c798-46c9-90ea-aed5b9ce0f0a",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
