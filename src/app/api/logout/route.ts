@@ -1,9 +1,11 @@
-﻿export async function POST() {
+import { clearSessionCookie } from "@/lib/session";
+
+export async function POST() {
   const response = Response.json({ message: "ログアウトしました" });
 
   response.headers.set(
     "Set-Cookie",
-    "userId=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+    clearSessionCookie()
   );
 
   return response;

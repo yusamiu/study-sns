@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
+import { createSessionToken, sessionCookie } from "@/lib/session";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 
@@ -46,10 +47,7 @@ export async function POST(request: Request) {
     name: user.name,
   });
 
-  response.headers.set(
-    "Set-Cookie",
-    `userId=${user.id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`
-  );
+  response.headers.set("Set-Cookie", sessionCookie(await createSessionToken(user.id)));
 
   return response;
 }

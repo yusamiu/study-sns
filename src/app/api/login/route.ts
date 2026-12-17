@@ -1,8 +1,10 @@
 ﻿import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { loginEvents, users } from "@/db/schema";
+import { createSessionToken, sessionCookie } from "@/lib/session";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
 
 export async function POST(request: Request) {
   const { email, password } = await request.json();
@@ -40,16 +42,15 @@ export async function POST(request: Request) {
     );
   }
 
+  await db.insert(loginEvents).values({ id: randomUUID(), userId: user.id, loggedInAt: new Date() });
+
   const response = Response.json({
     message: "ログイン成功",
     userId: user.id,
     name: user.name,
   });
 
-  response.headers.set(
-    "Set-Cookie",
-    `userId=${user.id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`
-  );
+  response.headers.set("Set-Cookie", sessionCookie(await createSessionToken(user.id)));
 
   return response;
 }

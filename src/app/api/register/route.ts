@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 
@@ -16,6 +17,15 @@ export async function POST(request: Request) {
 
   const { env } = await getCloudflareContext({ async: true });
   const db = getDb(env.DB);
+
+  // 名前の重複チェック
+  const existingByName = await db.select().from(users).where(eq(users.name, name));
+  if (existingByName.length > 0) {
+    return Response.json(
+      { error: "この名前は既に使われています。別の名前を試してください" },
+      { status: 409 }
+    );
+  }
 
   const passwordHash = await bcrypt.hash(password, 10);
 

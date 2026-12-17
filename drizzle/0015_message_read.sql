@@ -1,0 +1,1 @@
+ALTER TABLE `messages` ADD `is_read` integer DEFAULT true NOT NULL;
