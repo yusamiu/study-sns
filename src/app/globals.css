@@ -25,6 +25,16 @@ body {
   margin: 0;
 }
 
+/* 横スクロールするチップ行のスクロールバーを隠す（スクロール自体は可能） */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 .app-shell {
   box-sizing: border-box;
   min-height: 100vh;

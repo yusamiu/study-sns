@@ -122,6 +122,7 @@ useEffect(() => {
             type="file"
             accept="image/*"
             className="hidden"
+            aria-label="プロフィール画像を変更する"
             onChange={handleAvatarChange}
             disabled={uploading}
           />

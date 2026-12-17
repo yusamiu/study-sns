@@ -15,6 +15,9 @@ type Question = {
   subject: string | null;
   imageUrl: string | null;
   userId: string;
+  createdAt: string;
+  authorName: string;
+  authorAvatarUrl: string | null;
   acceptedCommentId: string | null;
   bookmarkedByMe: boolean;
 };
@@ -222,6 +225,7 @@ export default function QuestionDetailPage() {
       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
         <button
           onClick={() => router.back()}
+          aria-label="前の画面に戻る"
           className="w-8 h-8 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center"
         >
           <ChevronLeft size={20} className="text-[var(--color-primary)]" />
@@ -246,6 +250,21 @@ export default function QuestionDetailPage() {
 
       {/* 質問本体 */}
       <div className="px-4 py-3">
+        <Link href={`/users/${question.userId}`} className="mb-3 flex items-center gap-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-sm font-bold text-[var(--color-primary)]">
+            {question.authorAvatarUrl ? (
+              <img src={question.authorAvatarUrl} alt="" className="h-full w-full object-cover" />
+            ) : (
+              question.authorName[0]
+            )}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-[#3a3a3a]">{question.authorName}</span>
+            <time dateTime={question.createdAt} className="block text-xs text-[#666]">
+              {formatRelativeTime(question.createdAt)}
+            </time>
+          </span>
+        </Link>
         <p className="text-xs text-[var(--color-primary)] font-semibold">{question.subject || "その他"}</p>
         {question.acceptedCommentId && (
           <span className="inline-flex items-center gap-1 mt-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
@@ -260,7 +279,7 @@ export default function QuestionDetailPage() {
       )}
 
       <div className="px-4 py-3">
-        <p className="text-sm text-[#3a3a3a]">{question.body}</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">{question.body}</p>
 
         <div className="mt-3 flex items-center gap-5">
           <button
@@ -275,7 +294,7 @@ export default function QuestionDetailPage() {
               className="text-[var(--color-primary)]"
               fill={likedByMe ? "var(--color-primary)" : "none"}
             />
-            {likeCount > 0 && <span className="text-sm text-[#3a3a3a]">{likeCount}件のいいね</span>}
+            <span className="text-sm text-[#3a3a3a]">{likeCount}件のいいね</span>
           </button>
           {viewerUserId && (
             <button type="button" onClick={handleBookmark} disabled={bookmarking} aria-label={question.bookmarkedByMe ? "ブックマークを解除" : "質問をブックマーク"} aria-pressed={question.bookmarkedByMe} className="flex items-center gap-1 text-sm text-[#3a3a3a] disabled:opacity-50">
@@ -330,7 +349,7 @@ export default function QuestionDetailPage() {
                     aria-pressed={likeState.likedByMe}
                   >
                     <Heart size={16} className="text-[var(--color-primary)]" fill={likeState.likedByMe ? "var(--color-primary)" : "none"} />
-                    {likeState.count > 0 && <span className="text-xs text-[#666]">{likeState.count}</span>}
+                    <span className="text-xs text-[#666]">{likeState.count}</span>
                   </button>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">

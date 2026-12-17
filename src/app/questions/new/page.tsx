@@ -89,7 +89,7 @@ export default function NewQuestionPage() {
         {/* 科目選択(チップ) */}
         <div>
           <p className="text-sm font-semibold text-[#3a3a3a]">科目 <span className="font-normal text-[#666]">（選ばない場合は「その他」）</span></p>
-          <div className="flex gap-2 overflow-x-auto mt-2 pb-1">
+          <div className="scrollbar-none flex gap-2 overflow-x-auto mt-2 pb-1">
             {SUBJECTS.map((s) => (
               <button
                 key={s}
@@ -147,20 +147,47 @@ export default function NewQuestionPage() {
         {/* 画像プレビュー・選択 */}
         <div>
           <p className="mb-1 text-sm font-semibold text-[#3a3a3a]">画像 <span className="font-normal text-[#666]">（任意）</span></p>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full aspect-square rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-primary-light)] flex flex-col items-center justify-center overflow-hidden"
-          >
-            {previewUrl ? (
-              <img src={previewUrl} alt="選択した画像のプレビュー" className="w-full h-full object-cover" />
-            ) : (
-              <>
-                <ImagePlus size={40} className="text-[var(--color-primary)]" />
-                <span className="text-sm text-[var(--color-primary)] mt-2">画像を選択</span>
-              </>
-            )}
-          </button>
+          {previewUrl ? (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="添付画像を変更する"
+                className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-[var(--color-border)]"
+              >
+                <img src={previewUrl} alt="選択した画像のプレビュー" className="h-full w-full object-cover" />
+              </button>
+              <div className="flex flex-col items-start gap-1">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-sm font-semibold text-[var(--color-primary)]"
+                >
+                  画像を変更
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setPreviewUrl(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                  className="text-sm text-red-600"
+                >
+                  画像を取り消す
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-primary-light)] px-4 py-4"
+            >
+              <ImagePlus size={22} className="text-[var(--color-primary)]" />
+              <span className="text-sm font-medium text-[var(--color-primary)]">画像を選択</span>
+            </button>
+          )}
           <input
             ref={fileInputRef}
             type="file"

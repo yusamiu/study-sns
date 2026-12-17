@@ -1,0 +1,1322 @@
+diff --git a/src/app/api/questions/[id]/route.ts b/src/app/api/questions/[id]/route.ts
+index cf6b0c6..ecbc3fa 100644
+--- a/src/app/api/questions/[id]/route.ts
++++ b/src/app/api/questions/[id]/route.ts
+@@ -70,8 +70,17 @@ export async function GET(
+     ? await db.select({ id: bookmarks.id }).from(bookmarks).where(and(eq(bookmarks.userId, viewerUserId), eq(bookmarks.questionId, id)))
+     : [];
+ 
++  const [author] = await db
++    .select({ name: users.name, avatarUrl: users.avatarUrl })
++    .from(users)
++    .where(eq(users.id, question.userId));
++
+   return Response.json({
+-    question,
++    question: {
++      ...question,
++      authorName: author?.name ?? "不明なユーザー",
++      authorAvatarUrl: author?.avatarUrl ?? null,
++    },
+     comments: questionComments.map((comment) => ({ ...comment, isQuestionAuthor: comment.userId === question.userId })),
+     viewerUserId,
+     bookmarkedByMe: Boolean(saved),
+diff --git a/src/app/api/register/route.ts b/src/app/api/register/route.ts
+index d5069f1..d563e41 100644
+--- a/src/app/api/register/route.ts
++++ b/src/app/api/register/route.ts
+@@ -15,6 +15,13 @@ export async function POST(request: Request) {
+     );
+   }
+ 
++  if (typeof password !== "string" || password.length < 8) {
++    return Response.json(
++      { error: "パスワードは8文字以上で入力してください" },
++      { status: 400 }
++    );
++  }
++
+   const { env } = await getCloudflareContext({ async: true });
+   const db = getDb(env.DB);
+ 
+diff --git a/src/app/follow-requests/page.tsx b/src/app/follow-requests/page.tsx
+index 888e858..67fec84 100644
+--- a/src/app/follow-requests/page.tsx
++++ b/src/app/follow-requests/page.tsx
+@@ -48,7 +48,7 @@ export default function FollowRequestsPage() {
+   return (
+     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
+       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
+-        <button onClick={() => router.back()}>
++        <button onClick={() => router.back()} aria-label="前の画面に戻る" className="flex h-9 w-9 items-center justify-center">
+           <ChevronLeft size={24} className="text-[#3a3a3a]" />
+         </button>
+         <h1 className="text-sm font-semibold">フォローリクエスト</h1>
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 5e36fd9..81a87da 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -25,6 +25,16 @@ body {
+   margin: 0;
+ }
+ 
++/* 横スクロールするチップ行のスクロールバーを隠す（スクロール自体は可能） */
++.scrollbar-none {
++  scrollbar-width: none;
++  -ms-overflow-style: none;
++}
++
++.scrollbar-none::-webkit-scrollbar {
++  display: none;
++}
++
+ .app-shell {
+   box-sizing: border-box;
+   min-height: 100vh;
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index 11f07ca..6eaac85 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
+ });
+ 
+ export const metadata: Metadata = {
+-  title: "Study SNS",
+-  description: "高校生・学生向け学習SNS",
++  title: "StuNs | 学習SNS",
++  description: "高校生・学生向け学習SNS「StuNs」。科目ごとに質問・回答できます。",
+ };
+ 
+ export const viewport: Viewport = {
+diff --git a/src/app/login/page.tsx b/src/app/login/page.tsx
+index 479f926..4fcf26f 100644
+--- a/src/app/login/page.tsx
++++ b/src/app/login/page.tsx
+@@ -1,9 +1,12 @@
+-﻿"use client";
++"use client";
+ import { useState } from "react";
+ import { useRouter } from "next/navigation";
+ import Link from "next/link";
++import PasswordInput from "@/components/PasswordInput";
++import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
+ 
+ export default function LoginPage() {
++  const { checking } = useRedirectIfAuthenticated();
+   const [email, setEmail] = useState("");
+   const [password, setPassword] = useState("");
+   const [error, setError] = useState("");
+@@ -28,29 +31,42 @@ export default function LoginPage() {
+     router.push("/");
+   }
+ 
++  if (checking) {
++    return <p className="mt-10 text-center text-[#666]">読み込み中...</p>;
++  }
++
+   return (
+     <div className="max-w-[400px] mx-auto min-h-screen flex flex-col justify-center px-8">
+-      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-10">
+-        Stuns
++      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
++        StuNs
+       </h1>
++      <p className="mb-8 text-center text-sm text-[#666]">学習SNSにログイン</p>
+ 
+-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+-        <input
+-          type="email"
+-          value={email}
+-          onChange={(e) => setEmail(e.target.value)}
+-          placeholder="メールアドレス"
+-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
+-        />
+-        <input
+-          type="password"
++      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
++        <div>
++          <label htmlFor="login-email" className="mb-1 block text-sm font-semibold text-[#3a3a3a]">
++            メールアドレス
++          </label>
++          <input
++            id="login-email"
++            type="email"
++            value={email}
++            onChange={(e) => setEmail(e.target.value)}
++            autoComplete="email"
++            required
++            placeholder="例: you@example.com"
++            className="w-full border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
++          />
++        </div>
++        <PasswordInput
++          id="login-password"
++          label="パスワード"
+           value={password}
+-          onChange={(e) => setPassword(e.target.value)}
+-          placeholder="パスワード"
+-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
++          onChange={setPassword}
++          autoComplete="current-password"
+         />
+ 
+-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
++        {error && <p role="alert" className="text-red-500 text-sm text-center">{error}</p>}
+ 
+         <button
+           type="submit"
+@@ -73,6 +89,11 @@ export default function LoginPage() {
+           新規登録
+         </Link>
+       </p>
++      <p className="mt-6 text-center text-xs text-[#666]">
++        <Link href="/terms" className="underline">利用規約</Link>
++        {" ・ "}
++        <Link href="/privacy" className="underline">プライバシーポリシー</Link>
++      </p>
+     </div>
+   );
+ }
+diff --git a/src/app/messages/[id]/page.tsx b/src/app/messages/[id]/page.tsx
+index f4f73f5..1055c0a 100644
+--- a/src/app/messages/[id]/page.tsx
++++ b/src/app/messages/[id]/page.tsx
+@@ -89,7 +89,7 @@ export default function ChatPage() {
+     <div className="w-full max-w-[480px] h-full min-h-0 mx-auto bg-white flex flex-col overflow-hidden">
+       {/* ヘッダー(相手の情報) */}
+       <div className="relative z-40 shrink-0 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
+-        <Link href="/messages" className="shrink-0 text-[#3a3a3a]">
++        <Link href="/messages" aria-label="メッセージ一覧に戻る" className="flex h-9 w-9 shrink-0 items-center justify-center text-[#3a3a3a]">
+           <ChevronLeft size={24} />
+         </Link>
+         {partner && (
+@@ -133,7 +133,8 @@ export default function ChatPage() {
+         <button
+           onClick={() => fileInputRef.current?.click()}
+           disabled={uploading}
+-          className="shrink-0 text-[var(--color-primary)]"
++          aria-label="画像を添付する"
++          className="flex h-10 w-10 shrink-0 items-center justify-center text-[var(--color-primary)] disabled:opacity-50"
+         >
+           <ImageIcon size={24} />
+         </button>
+@@ -154,7 +155,7 @@ export default function ChatPage() {
+             if (e.key === "Enter") handleSend();
+           }}
+         />
+-        <button onClick={handleSend} className="shrink-0 text-[var(--color-primary)]">
++        <button onClick={handleSend} aria-label="メッセージを送信する" className="flex h-10 w-10 shrink-0 items-center justify-center text-[var(--color-primary)]">
+           <Send size={22} />
+         </button>
+       </div>
+diff --git a/src/app/not-found.tsx b/src/app/not-found.tsx
+new file mode 100644
+index 0000000..720478d
+--- /dev/null
++++ b/src/app/not-found.tsx
+@@ -0,0 +1,21 @@
++import Link from "next/link";
++
++export const metadata = { title: "ページが見つかりません | StuNs" };
++
++export default function NotFound() {
++  return (
++    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col items-center justify-center bg-white px-8 text-center">
++      <p className="text-3xl font-bold text-[var(--color-primary)]">StuNs</p>
++      <h1 className="mt-6 text-lg font-bold text-[#3a3a3a]">ページが見つかりませんでした</h1>
++      <p className="mt-2 text-sm leading-6 text-[#666]">
++        お探しのページは削除されたか、URLが間違っている可能性があります。
++      </p>
++      <Link
++        href="/"
++        className="mt-6 rounded-lg bg-[var(--color-primary)] px-6 py-3 text-sm font-semibold text-white"
++      >
++        ホームへ戻る
++      </Link>
++    </div>
++  );
++}
+diff --git a/src/app/notifications/page.tsx b/src/app/notifications/page.tsx
+index ee57afd..f0839f9 100644
+--- a/src/app/notifications/page.tsx
++++ b/src/app/notifications/page.tsx
+@@ -3,6 +3,7 @@
+ import { useEffect, useState } from "react";
+ import Link from "next/link";
+ import { useRequireAuth } from "@/hooks/useRequireAuth";
++import { formatRelativeTime } from "@/lib/formatRelativeTime";
+ 
+ type Notification = {
+   id: string;
+@@ -61,9 +62,9 @@ export default function NotificationsPage() {
+         <p className="text-center text-[#666] mt-10">まだ通知はありません</p>
+       ) : (
+         notifications.map((n) => (
+-          <Link key={n.id} href={linkFor(n)}>
++          <Link key={n.id} href={linkFor(n)} aria-label={`${n.fromUserName}${TYPE_TEXT[n.type]}${n.isRead ? "" : "（未読）"}`}>
+             <div
+-              className={`flex items-center gap-3 px-4 py-3 ${
++              className={`flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3 ${
+                 !n.isRead ? "bg-[var(--color-primary-light)]" : ""
+               }`}
+             >
+@@ -74,10 +75,21 @@ export default function NotificationsPage() {
+                   n.fromUserName[0]
+                 )}
+               </div>
+-              <p className="text-sm">
+-                <span className="font-semibold">{n.fromUserName}</span>
+-                {TYPE_TEXT[n.type]}
+-              </p>
++              <div className="min-w-0 flex-1">
++                <p className={`text-sm ${!n.isRead ? "font-medium" : ""}`}>
++                  <span className="font-semibold">{n.fromUserName}</span>
++                  {TYPE_TEXT[n.type]}
++                </p>
++                <time dateTime={n.createdAt} className="mt-0.5 block text-xs text-[#666]">
++                  {formatRelativeTime(n.createdAt)}
++                </time>
++              </div>
++              {!n.isRead && (
++                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)]">
++                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[var(--color-primary)]" />
++                  未読
++                </span>
++              )}
+             </div>
+           </Link>
+         ))
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 52daf97..c5f4c10 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -2,8 +2,9 @@
+ import { useEffect, useState } from "react";
+ import Link from "next/link";
+ import { useRouter } from "next/navigation";
+-import { Bookmark, CheckCircle2, Heart, MessageCircle, Search } from "lucide-react";
++import { Bell, Bookmark, CheckCircle2, Heart, MessageCircle, Search, Users } from "lucide-react";
+ import { useRequireAuth } from "@/hooks/useRequireAuth";
++import { formatRelativeTime } from "@/lib/formatRelativeTime";
+ import CommentSheet from "@/components/CommentSheet";
+ import ImageViewer from "@/components/ImageViewer";
+ 
+@@ -137,17 +138,25 @@ export default function Home() {
+         <h1 className="text-xl font-bold text-[var(--color-primary)]">StuNs</h1>
+         {user ? (
+           <div className="flex items-center gap-3 text-sm">
+-            <Link href="/bookmarks" aria-label="保存した質問">
++            <Link href="/search" aria-label="ユーザーを検索" className="flex h-9 w-9 items-center justify-center">
++              <Users size={22} className="text-[#3a3a3a]" />
++            </Link>
++            <Link href="/bookmarks" aria-label="保存した質問" className="flex h-9 w-9 items-center justify-center">
+               <Bookmark size={22} className="text-[#3a3a3a]" />
+             </Link>
+-            <Link href="/notifications" className="relative" aria-label={unreadCount > 0 ? `通知、未読${unreadCount}件` : "通知"}>
+-              <Heart
++            <Link href="/notifications" className="relative flex h-9 w-9 items-center justify-center" aria-label={unreadCount > 0 ? `通知、未読${unreadCount}件` : "通知"}>
++              <Bell
+                 size={24}
+                 className={unreadCount > 0 ? "text-[var(--color-primary)]" : "text-[#3a3a3a]"}
+                 fill={unreadCount > 0 ? "var(--color-primary)" : "none"}
+               />
++              {unreadCount > 0 && (
++                <span aria-hidden="true" className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
++                  {unreadCount > 99 ? "99+" : unreadCount}
++                </span>
++              )}
+             </Link>
+-            <span className="text-[#3a3a3a]">{user.name}</span>
++            <span className="max-w-24 truncate text-[#3a3a3a]">{user.name}</span>
+             <button onClick={handleLogout} className="text-[#666]">
+               ログアウト
+             </button>
+@@ -161,11 +170,15 @@ export default function Home() {
+       </div>
+ 
+       {/* 科目フィルター */}
+-      <div className="flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
++      <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
+         <button
+-          onClick={() => setSelectedSubject(null)}
++          onClick={() => {
++            setSelectedSubject(null);
++            setUnansweredOnly(false);
++          }}
++          aria-pressed={selectedSubject === null && !unansweredOnly}
+           className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium border ${
+-            selectedSubject === null
++            selectedSubject === null && !unansweredOnly
+               ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
+               : "bg-white text-[#3a3a3a] border-[var(--color-border)]"
+           }`}
+@@ -216,13 +229,30 @@ export default function Home() {
+       {/* 投稿一覧 */}
+       <div className="py-3">
+         {filteredQuestions.length === 0 ? (
+-          <p className="text-center text-[#666] mt-10">
+-            {searchTerm.trim()
+-              ? "キーワードに一致する質問はありません"
+-              : unansweredOnly
+-                ? "未回答の質問はありません"
+-                : "この科目の質問はまだありません"}
+-          </p>
++          <div className="mt-10 px-4 text-center">
++            <p className="text-[#666]">
++              {searchTerm.trim()
++                ? `「${searchTerm.trim()}」に一致する質問はありません`
++                : unansweredOnly
++                  ? "未回答の質問はありません"
++                  : selectedSubject
++                    ? `${selectedSubject}の質問はまだありません`
++                    : "質問はまだありません"}
++            </p>
++            {(searchTerm.trim() || unansweredOnly || selectedSubject) && (
++              <button
++                type="button"
++                onClick={() => {
++                  setSearchTerm("");
++                  setUnansweredOnly(false);
++                  setSelectedSubject(null);
++                }}
++                className="mt-3 rounded-full border border-[var(--color-primary)] px-4 py-1.5 text-sm font-semibold text-[var(--color-primary)]"
++              >
++                絞り込みを解除する
++              </button>
++            )}
++          </div>
+         ) : (
+           filteredQuestions.map((q) => (
+             <div key={q.id} className="bg-white border-b border-[var(--color-border)] pb-2 mb-2">
+@@ -240,8 +270,12 @@ export default function Home() {
+                   )}
+                 </div>
+                 <div className="min-w-0">
+-                  <div className="text-sm font-semibold text-[#3a3a3a]">{q.authorName}</div>
+-                  <div className="text-xs text-[#666]">{q.subject || "その他"}</div>
++                  <div className="truncate text-sm font-semibold text-[#3a3a3a]">{q.authorName}</div>
++                  <div className="text-xs text-[#666]">
++                    {q.subject || "その他"}
++                    {" ・ "}
++                    <time dateTime={q.createdAt}>{formatRelativeTime(q.createdAt)}</time>
++                  </div>
+                 </div>
+               </Link>
+ 
+@@ -268,9 +302,7 @@ export default function Home() {
+                       className="text-[var(--color-primary)]"
+                       fill={q.likedByMe ? "var(--color-primary)" : "none"}
+                     />
+-                    {q.likeCount > 0 && (
+-                      <span className="text-sm text-[#3a3a3a]">{q.likeCount}</span>
+-                    )}
++                    <span className="text-sm text-[#3a3a3a]">{q.likeCount}</span>
+                   </button>
+                   <button
+                     onClick={(e) => {
+@@ -282,9 +314,7 @@ export default function Home() {
+                     aria-label="コメント"
+                   >
+                     <MessageCircle size={22} className="text-[#3a3a3a]" />
+-                    {q.commentCount > 0 && (
+-                      <span className="text-sm text-[#3a3a3a]">{q.commentCount}</span>
+-                    )}
++                    <span className="text-sm text-[#3a3a3a]">{q.commentCount}</span>
+                   </button>
+                   <button
+                     onClick={(e) => handleBookmark(e, q.id)}
+@@ -297,15 +327,15 @@ export default function Home() {
+                   </button>
+                 </div>
+ 
+-                <div className="px-4">
+-                  <p className="text-sm">
+-                    {q.acceptedCommentId && (
+-                      <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+-                        <CheckCircle2 size={13} />解決済み
+-                      </span>
+-                    )}
+-                    <span className="font-semibold">{q.title}</span>
+-                    <span className="text-[#3a3a3a]"> {q.body}</span>
++                <div className="px-4 pb-1">
++                  {q.acceptedCommentId && (
++                    <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
++                      <CheckCircle2 size={13} />解決済み
++                    </span>
++                  )}
++                  <h2 className="break-words text-sm font-bold text-[#14212e]">{q.title}</h2>
++                  <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">
++                    {q.body}
+                   </p>
+                 </div>
+               </Link>
+diff --git a/src/app/privacy/page.tsx b/src/app/privacy/page.tsx
+new file mode 100644
+index 0000000..d88d610
+--- /dev/null
++++ b/src/app/privacy/page.tsx
+@@ -0,0 +1,92 @@
++import Link from "next/link";
++import { ChevronLeft } from "lucide-react";
++
++export const metadata = { title: "プライバシーポリシー | StuNs" };
++
++const SECTIONS: { heading: string; body: string[] }[] = [
++  {
++    heading: "1. 取得する情報",
++    body: [
++      "アカウント登録時の名前、メールアドレス、パスワード（パスワードは暗号化して保存され、元の文字列が保存されることはありません）",
++      "プロフィール情報（自己紹介、アイコン画像など、利用者が任意で入力したもの）",
++      "投稿内容（質問、回答、コメント、メッセージ、添付画像）",
++      "フォロー関係、いいね、ブックマーク、ブロック・通報の記録",
++      "安全管理のため、ログイン日時を記録します。ログイン日時は管理者のみが確認できます。",
++    ],
++  },
++  {
++    heading: "2. 利用目的",
++    body: [
++      "本サービスの提供（投稿の表示、通知、メッセージの送受信など）",
++      "アカウントの認証と安全管理、不正利用の防止",
++      "通報への対応など、利用者同士が安心して使える環境の維持",
++      "サービスの改善",
++    ],
++  },
++  {
++    heading: "3. 公開範囲について",
++    body: [
++      "投稿は、投稿時に選択した公開範囲（全体に公開、フォロワー限定、親しい友達）に応じて表示されます。",
++      "鍵アカウントを設定した場合、承認したフォロワーだけが投稿を見られます。",
++      "メールアドレスが他の利用者に公開されることはありません。",
++    ],
++  },
++  {
++    heading: "4. 第三者への提供",
++    body: [
++      "取得した個人情報を、本人の同意なく第三者に販売・提供することはありません。ただし、法令に基づく開示請求があった場合はこの限りではありません。",
++      "画像の保存など、本サービスの提供に必要な範囲で外部サービスを利用する場合があります。",
++    ],
++  },
++  {
++    heading: "5. 保存期間",
++    body: [
++      "取得した情報は、本サービスの提供と安全管理に必要な期間保存します。",
++    ],
++  },
++  {
++    heading: "6. 利用者の権利",
++    body: [
++      "自分の投稿は、アプリ内から削除できます。",
++      "登録情報の確認や修正は、プロフィール画面や設定画面から行えます。",
++    ],
++  },
++  {
++    heading: "7. ポリシーの変更",
++    body: [
++      "本ポリシーは必要に応じて変更される場合があります。変更後の内容は、本ページに掲載した時点から効力を持ちます。",
++    ],
++  },
++];
++
++export default function PrivacyPage() {
++  return (
++    <div className="mx-auto min-h-screen max-w-[480px] bg-white">
++      <div className="sticky top-0 z-40 flex items-center gap-2 border-b border-[var(--color-border)] bg-white px-4 py-3">
++        <Link href="/" aria-label="ホームに戻る" className="flex h-8 w-8 items-center justify-center">
++          <ChevronLeft size={24} className="text-[#3a3a3a]" />
++        </Link>
++        <h1 className="text-lg font-bold">プライバシーポリシー</h1>
++      </div>
++      <div className="px-4 py-4">
++        <p className="text-sm font-semibold text-[var(--color-primary)]">StuNs</p>
++        <p className="mt-1 text-xs text-[#666]">最終更新日：2026年12月18日</p>
++        {SECTIONS.map((section) => (
++          <section key={section.heading} className="mt-5">
++            <h2 className="text-sm font-bold text-[#3a3a3a]">{section.heading}</h2>
++            {section.body.map((paragraph) => (
++              <p key={paragraph} className="mt-1.5 text-sm leading-6 text-[#3a3a3a]">
++                {paragraph}
++              </p>
++            ))}
++          </section>
++        ))}
++        <p className="mt-8 text-center text-sm">
++          <Link href="/terms" className="font-semibold text-[var(--color-primary)]">
++            利用規約を見る
++          </Link>
++        </p>
++      </div>
++    </div>
++  );
++}
+diff --git a/src/app/profile/page.tsx b/src/app/profile/page.tsx
+index ce0a61f..7fa1a80 100644
+--- a/src/app/profile/page.tsx
++++ b/src/app/profile/page.tsx
+@@ -122,6 +122,7 @@ useEffect(() => {
+             type="file"
+             accept="image/*"
+             className="hidden"
++            aria-label="プロフィール画像を変更する"
+             onChange={handleAvatarChange}
+             disabled={uploading}
+           />
+diff --git a/src/app/questions/[id]/page.tsx b/src/app/questions/[id]/page.tsx
+index 997f96c..3e8e2aa 100644
+--- a/src/app/questions/[id]/page.tsx
++++ b/src/app/questions/[id]/page.tsx
+@@ -15,6 +15,9 @@ type Question = {
+   subject: string | null;
+   imageUrl: string | null;
+   userId: string;
++  createdAt: string;
++  authorName: string;
++  authorAvatarUrl: string | null;
+   acceptedCommentId: string | null;
+   bookmarkedByMe: boolean;
+ };
+@@ -222,6 +225,7 @@ export default function QuestionDetailPage() {
+       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
+         <button
+           onClick={() => router.back()}
++          aria-label="前の画面に戻る"
+           className="w-8 h-8 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center"
+         >
+           <ChevronLeft size={20} className="text-[var(--color-primary)]" />
+@@ -246,6 +250,21 @@ export default function QuestionDetailPage() {
+ 
+       {/* 質問本体 */}
+       <div className="px-4 py-3">
++        <Link href={`/users/${question.userId}`} className="mb-3 flex items-center gap-2">
++          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-sm font-bold text-[var(--color-primary)]">
++            {question.authorAvatarUrl ? (
++              <img src={question.authorAvatarUrl} alt="" className="h-full w-full object-cover" />
++            ) : (
++              question.authorName[0]
++            )}
++          </span>
++          <span className="min-w-0">
++            <span className="block truncate text-sm font-semibold text-[#3a3a3a]">{question.authorName}</span>
++            <time dateTime={question.createdAt} className="block text-xs text-[#666]">
++              {formatRelativeTime(question.createdAt)}
++            </time>
++          </span>
++        </Link>
+         <p className="text-xs text-[var(--color-primary)] font-semibold">{question.subject || "その他"}</p>
+         {question.acceptedCommentId && (
+           <span className="inline-flex items-center gap-1 mt-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+@@ -260,7 +279,7 @@ export default function QuestionDetailPage() {
+       )}
+ 
+       <div className="px-4 py-3">
+-        <p className="text-sm text-[#3a3a3a]">{question.body}</p>
++        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">{question.body}</p>
+ 
+         <div className="mt-3 flex items-center gap-5">
+           <button
+@@ -275,7 +294,7 @@ export default function QuestionDetailPage() {
+               className="text-[var(--color-primary)]"
+               fill={likedByMe ? "var(--color-primary)" : "none"}
+             />
+-            {likeCount > 0 && <span className="text-sm text-[#3a3a3a]">{likeCount}件のいいね</span>}
++            <span className="text-sm text-[#3a3a3a]">{likeCount}件のいいね</span>
+           </button>
+           {viewerUserId && (
+             <button type="button" onClick={handleBookmark} disabled={bookmarking} aria-label={question.bookmarkedByMe ? "ブックマークを解除" : "質問をブックマーク"} aria-pressed={question.bookmarkedByMe} className="flex items-center gap-1 text-sm text-[#3a3a3a] disabled:opacity-50">
+@@ -330,7 +349,7 @@ export default function QuestionDetailPage() {
+                     aria-pressed={likeState.likedByMe}
+                   >
+                     <Heart size={16} className="text-[var(--color-primary)]" fill={likeState.likedByMe ? "var(--color-primary)" : "none"} />
+-                    {likeState.count > 0 && <span className="text-xs text-[#666]">{likeState.count}</span>}
++                    <span className="text-xs text-[#666]">{likeState.count}</span>
+                   </button>
+                 </div>
+                 <div className="mt-2 flex items-center justify-between gap-2">
+diff --git a/src/app/questions/new/page.tsx b/src/app/questions/new/page.tsx
+index 83eb7ba..ebf7c06 100644
+--- a/src/app/questions/new/page.tsx
++++ b/src/app/questions/new/page.tsx
+@@ -89,7 +89,7 @@ export default function NewQuestionPage() {
+         {/* 科目選択(チップ) */}
+         <div>
+           <p className="text-sm font-semibold text-[#3a3a3a]">科目 <span className="font-normal text-[#666]">（選ばない場合は「その他」）</span></p>
+-          <div className="flex gap-2 overflow-x-auto mt-2 pb-1">
++          <div className="scrollbar-none flex gap-2 overflow-x-auto mt-2 pb-1">
+             {SUBJECTS.map((s) => (
+               <button
+                 key={s}
+@@ -147,20 +147,47 @@ export default function NewQuestionPage() {
+         {/* 画像プレビュー・選択 */}
+         <div>
+           <p className="mb-1 text-sm font-semibold text-[#3a3a3a]">画像 <span className="font-normal text-[#666]">（任意）</span></p>
+-          <button
+-            type="button"
+-            onClick={() => fileInputRef.current?.click()}
+-            className="w-full aspect-square rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-primary-light)] flex flex-col items-center justify-center overflow-hidden"
+-          >
+-            {previewUrl ? (
+-              <img src={previewUrl} alt="選択した画像のプレビュー" className="w-full h-full object-cover" />
+-            ) : (
+-              <>
+-                <ImagePlus size={40} className="text-[var(--color-primary)]" />
+-                <span className="text-sm text-[var(--color-primary)] mt-2">画像を選択</span>
+-              </>
+-            )}
+-          </button>
++          {previewUrl ? (
++            <div className="flex items-center gap-3">
++              <button
++                type="button"
++                onClick={() => fileInputRef.current?.click()}
++                aria-label="添付画像を変更する"
++                className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-[var(--color-border)]"
++              >
++                <img src={previewUrl} alt="選択した画像のプレビュー" className="h-full w-full object-cover" />
++              </button>
++              <div className="flex flex-col items-start gap-1">
++                <button
++                  type="button"
++                  onClick={() => fileInputRef.current?.click()}
++                  className="text-sm font-semibold text-[var(--color-primary)]"
++                >
++                  画像を変更
++                </button>
++                <button
++                  type="button"
++                  onClick={() => {
++                    setFile(null);
++                    setPreviewUrl(null);
++                    if (fileInputRef.current) fileInputRef.current.value = "";
++                  }}
++                  className="text-sm text-red-600"
++                >
++                  画像を取り消す
++                </button>
++              </div>
++            </div>
++          ) : (
++            <button
++              type="button"
++              onClick={() => fileInputRef.current?.click()}
++              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-primary-light)] px-4 py-4"
++            >
++              <ImagePlus size={22} className="text-[var(--color-primary)]" />
++              <span className="text-sm font-medium text-[var(--color-primary)]">画像を選択</span>
++            </button>
++          )}
+           <input
+             ref={fileInputRef}
+             type="file"
+diff --git a/src/app/register/page.tsx b/src/app/register/page.tsx
+index 578fd56..5569df4 100644
+--- a/src/app/register/page.tsx
++++ b/src/app/register/page.tsx
+@@ -1,12 +1,16 @@
+-﻿"use client";
++"use client";
+ import { useState } from "react";
+ import { useRouter } from "next/navigation";
+ import Link from "next/link";
++import PasswordInput from "@/components/PasswordInput";
++import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
+ 
+ export default function RegisterPage() {
++  const { checking } = useRedirectIfAuthenticated();
+   const [name, setName] = useState("");
+   const [email, setEmail] = useState("");
+   const [password, setPassword] = useState("");
++  const [agreed, setAgreed] = useState(false);
+   const [error, setError] = useState("");
+   const [loading, setLoading] = useState(false);
+   const router = useRouter();
+@@ -14,6 +18,14 @@ export default function RegisterPage() {
+   async function handleSubmit(e: React.FormEvent) {
+     e.preventDefault();
+     setError("");
++    if (password.length < 8) {
++      setError("パスワードは8文字以上で入力してください");
++      return;
++    }
++    if (!agreed) {
++      setError("利用規約とプライバシーポリシーへの同意が必要です");
++      return;
++    }
+     setLoading(true);
+     const res = await fetch("/api/register", {
+       method: "POST",
+@@ -29,35 +41,74 @@ export default function RegisterPage() {
+     router.push("/login");
+   }
+ 
++  if (checking) {
++    return <p className="mt-10 text-center text-[#666]">読み込み中...</p>;
++  }
++
+   return (
+-    <div className="max-w-[400px] mx-auto min-h-screen flex flex-col justify-center px-8">
+-      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-10">
+-        Study SNS
++    <div className="max-w-[400px] mx-auto min-h-screen flex flex-col justify-center px-8 py-10">
++      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
++        StuNs
+       </h1>
++      <p className="mb-8 text-center text-sm text-[#666]">学習SNSのアカウントを作成</p>
+ 
+-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+-        <input
+-          value={name}
+-          onChange={(e) => setName(e.target.value)}
+-          placeholder="名前"
+-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
+-        />
+-        <input
+-          type="email"
+-          value={email}
+-          onChange={(e) => setEmail(e.target.value)}
+-          placeholder="メールアドレス"
+-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
+-        />
+-        <input
+-          type="password"
++      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
++        <div>
++          <label htmlFor="register-name" className="mb-1 block text-sm font-semibold text-[#3a3a3a]">
++            名前
++          </label>
++          <input
++            id="register-name"
++            value={name}
++            onChange={(e) => setName(e.target.value)}
++            autoComplete="nickname"
++            required
++            placeholder="表示される名前"
++            className="w-full border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
++          />
++        </div>
++        <div>
++          <label htmlFor="register-email" className="mb-1 block text-sm font-semibold text-[#3a3a3a]">
++            メールアドレス
++          </label>
++          <input
++            id="register-email"
++            type="email"
++            value={email}
++            onChange={(e) => setEmail(e.target.value)}
++            autoComplete="email"
++            required
++            placeholder="例: you@example.com"
++            className="w-full border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
++          />
++        </div>
++        <PasswordInput
++          id="register-password"
++          label="パスワード"
+           value={password}
+-          onChange={(e) => setPassword(e.target.value)}
+-          placeholder="パスワード"
+-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
++          onChange={setPassword}
++          autoComplete="new-password"
++          minLength={8}
++          hint="8文字以上で入力してください。他のサービスと同じパスワードは避けるのがおすすめです。"
+         />
+ 
+-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
++        <label className="flex items-start gap-2 text-sm text-[#3a3a3a]">
++          <input
++            type="checkbox"
++            checked={agreed}
++            onChange={(e) => setAgreed(e.target.checked)}
++            required
++            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
++          />
++          <span>
++            <Link href="/terms" className="font-semibold text-[var(--color-primary)] underline">利用規約</Link>
++            と
++            <Link href="/privacy" className="font-semibold text-[var(--color-primary)] underline">プライバシーポリシー</Link>
++            に同意します
++          </span>
++        </label>
++
++        {error && <p role="alert" className="text-red-500 text-sm text-center">{error}</p>}
+ 
+         <button
+           type="submit"
+diff --git a/src/app/search/page.tsx b/src/app/search/page.tsx
+new file mode 100644
+index 0000000..c8e0fd4
+--- /dev/null
++++ b/src/app/search/page.tsx
+@@ -0,0 +1,28 @@
++"use client";
++
++import Link from "next/link";
++import { ChevronLeft } from "lucide-react";
++import { useRequireAuth } from "@/hooks/useRequireAuth";
++import UserSearch from "@/components/UserSearch";
++
++export default function SearchPage() {
++  const { checking } = useRequireAuth();
++
++  if (checking) {
++    return <div className="mt-10 text-center text-[#666]">読み込み中...</div>;
++  }
++
++  return (
++    <div className="mx-auto min-h-screen max-w-[480px] bg-white">
++      <div className="sticky top-0 z-40 flex items-center gap-2 border-b border-[var(--color-border)] bg-white px-4 py-3">
++        <Link href="/" aria-label="ホームに戻る" className="flex h-8 w-8 items-center justify-center">
++          <ChevronLeft size={24} className="text-[#3a3a3a]" />
++        </Link>
++        <h1 className="text-lg font-bold">ユーザーを探す</h1>
++      </div>
++      <div className="px-4 py-4">
++        <UserSearch autoFocus />
++      </div>
++    </div>
++  );
++}
+diff --git a/src/app/settings/page.tsx b/src/app/settings/page.tsx
+index 29d34ae..e162921 100644
+--- a/src/app/settings/page.tsx
++++ b/src/app/settings/page.tsx
+@@ -5,18 +5,10 @@ import Link from "next/link";
+ import { useRouter } from "next/navigation";
+ import { ChevronLeft } from "lucide-react";
+ import { useRequireAuth } from "@/hooks/useRequireAuth";
+-
+-type SearchResult = {
+-  id: string;
+-  name: string;
+-  avatarUrl: string | null;
+-};
++import UserSearch from "@/components/UserSearch";
+ 
+ export default function SettingsPage() {
+   const { checking } = useRequireAuth();
+-  const [query, setQuery] = useState("");
+-  const [results, setResults] = useState<SearchResult[]>([]);
+-  const [searching, setSearching] = useState(false);
+   const [isPrivate, setIsPrivate] = useState(false);
+   const [privacyLoaded, setPrivacyLoaded] = useState(false);
+   const [privacySaving, setPrivacySaving] = useState(false);
+@@ -41,19 +33,6 @@ export default function SettingsPage() {
+     setPrivacySaving(false);
+   }
+ 
+-  async function handleSearch(value: string) {
+-    setQuery(value);
+-    if (!value.trim()) {
+-      setResults([]);
+-      return;
+-    }
+-    setSearching(true);
+-    const res = await fetch(`/api/users/search?q=${encodeURIComponent(value)}`);
+-    const data = await res.json();
+-    setResults(Array.isArray(data) ? data : []);
+-    setSearching(false);
+-  }
+-
+   async function handleLogout() {
+     await fetch("/api/logout", { method: "POST" });
+     router.push("/login");
+@@ -66,7 +45,7 @@ export default function SettingsPage() {
+   return (
+     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
+       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center gap-2">
+-        <Link href="/profile">
++        <Link href="/profile" aria-label="プロフィールに戻る" className="flex h-9 w-9 items-center justify-center">
+           <ChevronLeft size={24} className="text-[#3a3a3a]" />
+         </Link>
+         <h1 className="text-lg font-bold">設定</h1>
+@@ -85,35 +64,14 @@ export default function SettingsPage() {
+       </div>
+ 
+       <div className="px-4 py-4">
+-        <label className="text-sm font-semibold text-[#3a3a3a]">友達を探す(名前で検索)</label>
+-        <input
+-          value={query}
+-          onChange={(e) => handleSearch(e.target.value)}
+-          placeholder="名前を入力..."
+-          className="w-full border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm mt-2"
+-        />
++        <UserSearch />
++      </div>
+ 
+-        <div className="mt-3">
+-          {searching && <p className="text-sm text-[#666]">検索中...</p>}
+-          {!searching && query && results.length === 0 && (
+-            <p className="text-sm text-[#666]">見つかりませんでした</p>
+-          )}
+-          {results.map((r) => (
+-            <Link
+-              key={r.id}
+-              href={`/users/${r.id}`}
+-              className="flex items-center gap-3 py-2"
+-            >
+-              <div className="w-10 h-10 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center text-sm font-bold text-[var(--color-primary)] overflow-hidden shrink-0">
+-                {r.avatarUrl ? (
+-                  <img src={r.avatarUrl} alt="" className="w-full h-full object-cover" />
+-                ) : (
+-                  r.name[0]
+-                )}
+-              </div>
+-              <span className="text-sm font-semibold">{r.name}</span>
+-            </Link>
+-          ))}
++      <div className="border-t border-[var(--color-border)] px-4 py-4">
++        <h2 className="text-sm font-semibold text-[#3a3a3a]">StuNsについて</h2>
++        <div className="mt-2 flex flex-col gap-2 text-sm">
++          <Link href="/terms" className="text-[var(--color-primary)]">利用規約</Link>
++          <Link href="/privacy" className="text-[var(--color-primary)]">プライバシーポリシー</Link>
+         </div>
+       </div>
+ 
+diff --git a/src/app/terms/page.tsx b/src/app/terms/page.tsx
+new file mode 100644
+index 0000000..3a7c58e
+--- /dev/null
++++ b/src/app/terms/page.tsx
+@@ -0,0 +1,97 @@
++import Link from "next/link";
++import { ChevronLeft } from "lucide-react";
++
++export const metadata = { title: "利用規約 | StuNs" };
++
++const SECTIONS: { heading: string; body: string[] }[] = [
++  {
++    heading: "1. サービスについて",
++    body: [
++      "StuNs（以下「本サービス」）は、学習に関する質問や回答を投稿し、利用者同士で学び合うためのサービスです。",
++      "本サービスを利用することで、本規約に同意したものとみなします。",
++    ],
++  },
++  {
++    heading: "2. アカウント",
++    body: [
++      "登録の際は、正確な情報を入力してください。アカウントの管理は利用者本人の責任で行ってください。",
++      "パスワードは他人に知られないよう管理し、第三者にアカウントを貸与・譲渡しないでください。",
++    ],
++  },
++  {
++    heading: "3. 投稿内容",
++    body: [
++      "質問・回答・コメント・メッセージなどの投稿内容は、投稿した利用者本人が責任を負います。",
++      "投稿する際は、著作権など他人の権利を侵害しないよう注意してください。教科書や問題集の文章・画像をそのまま転載する行為は避けてください。",
++    ],
++  },
++  {
++    heading: "4. 禁止事項",
++    body: [
++      "他人への誹謗中傷、嫌がらせ、差別的な表現",
++      "個人情報（住所、電話番号、学校名と氏名の組み合わせなど）を本人の同意なく公開すること",
++      "なりすまし、虚偽の情報の投稿",
++      "スパム、宣伝・勧誘を目的とした投稿",
++      "試験や課題における不正行為を助長する利用",
++      "法令または公序良俗に反する行為、本サービスの運営を妨げる行為",
++    ],
++  },
++  {
++    heading: "5. 投稿の削除・利用制限",
++    body: [
++      "本規約に違反する投稿は、予告なく削除する場合があります。違反が繰り返される場合、アカウントの利用を制限・停止する場合があります。",
++      "不適切な投稿を見つけた場合は、アプリ内の通報機能からお知らせください。",
++    ],
++  },
++  {
++    heading: "6. 免責事項",
++    body: [
++      "投稿された回答の正確性は保証されません。学習の参考として利用し、重要な判断は教科書や先生の指導などで確認してください。",
++      "本サービスの利用により生じた損害について、運営者は故意または重大な過失がある場合を除き、責任を負いません。",
++    ],
++  },
++  {
++    heading: "7. サービスの変更・終了",
++    body: [
++      "本サービスの内容は、予告なく変更・終了する場合があります。",
++    ],
++  },
++  {
++    heading: "8. 規約の変更",
++    body: [
++      "本規約は必要に応じて変更される場合があります。変更後の規約は、本ページに掲載した時点から効力を持ちます。",
++    ],
++  },
++];
++
++export default function TermsPage() {
++  return (
++    <div className="mx-auto min-h-screen max-w-[480px] bg-white">
++      <div className="sticky top-0 z-40 flex items-center gap-2 border-b border-[var(--color-border)] bg-white px-4 py-3">
++        <Link href="/" aria-label="ホームに戻る" className="flex h-8 w-8 items-center justify-center">
++          <ChevronLeft size={24} className="text-[#3a3a3a]" />
++        </Link>
++        <h1 className="text-lg font-bold">利用規約</h1>
++      </div>
++      <div className="px-4 py-4">
++        <p className="text-sm font-semibold text-[var(--color-primary)]">StuNs</p>
++        <p className="mt-1 text-xs text-[#666]">最終更新日：2026年12月18日</p>
++        {SECTIONS.map((section) => (
++          <section key={section.heading} className="mt-5">
++            <h2 className="text-sm font-bold text-[#3a3a3a]">{section.heading}</h2>
++            {section.body.map((paragraph) => (
++              <p key={paragraph} className="mt-1.5 text-sm leading-6 text-[#3a3a3a]">
++                {paragraph}
++              </p>
++            ))}
++          </section>
++        ))}
++        <p className="mt-8 text-center text-sm">
++          <Link href="/privacy" className="font-semibold text-[var(--color-primary)]">
++            プライバシーポリシーを見る
++          </Link>
++        </p>
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/BottomNav.tsx b/src/components/BottomNav.tsx
+index 48f14e0..cbc6e7c 100644
+--- a/src/components/BottomNav.tsx
++++ b/src/components/BottomNav.tsx
+@@ -20,8 +20,9 @@ export default function BottomNav() {
+       style={{
+         position: "fixed",
+         bottom: 0,
+-        left: 0,
+-        right: 0,
++        left: "50%",
++        transform: "translateX(-50%)",
++        width: "min(100%, 480px)",
+         height: 56,
+         boxSizing: "content-box",
+         paddingBottom: "env(safe-area-inset-bottom, 0px)",
+@@ -30,6 +31,8 @@ export default function BottomNav() {
+         alignItems: "center",
+         backgroundColor: "white",
+         borderTop: "1px solid #dbdbdb",
++        borderLeft: "1px solid #dbdbdb",
++        borderRight: "1px solid #dbdbdb",
+         zIndex: 50,
+       }}
+     >
+diff --git a/src/components/CommentSheet.tsx b/src/components/CommentSheet.tsx
+index 8109387..9f769c5 100644
+--- a/src/components/CommentSheet.tsx
++++ b/src/components/CommentSheet.tsx
+@@ -121,7 +121,7 @@ export default function CommentSheet({
+                     aria-pressed={c.likedByMe}
+                   >
+                     <Heart size={16} className="text-[var(--color-primary)]" fill={c.likedByMe ? "var(--color-primary)" : "none"} />
+-                    {c.likeCount > 0 && <span className="text-xs text-[#666]">{c.likeCount}</span>}
++                    <span className="text-xs text-[#666]">{c.likeCount}</span>
+                   </button>
+                 </div>
+               </div>
+diff --git a/src/components/ImageViewer.tsx b/src/components/ImageViewer.tsx
+index fe6038b..36a0f72 100644
+--- a/src/components/ImageViewer.tsx
++++ b/src/components/ImageViewer.tsx
+@@ -16,7 +16,8 @@ export default function ImageViewer({
+     >
+       <button
+         onClick={onClose}
+-        className="absolute top-4 right-4 z-10 text-white"
++        aria-label="画像表示を閉じる"
++        className="absolute top-4 right-4 z-10 flex h-11 w-11 items-center justify-center text-white"
+       >
+         <X size={28} />
+       </button>
+diff --git a/src/components/PasswordInput.tsx b/src/components/PasswordInput.tsx
+new file mode 100644
+index 0000000..1bb5af6
+--- /dev/null
++++ b/src/components/PasswordInput.tsx
+@@ -0,0 +1,63 @@
++"use client";
++
++import { useState } from "react";
++import { Eye, EyeOff } from "lucide-react";
++
++type PasswordInputProps = {
++  id: string;
++  label: string;
++  value: string;
++  onChange: (value: string) => void;
++  autoComplete: "current-password" | "new-password";
++  hint?: string;
++  minLength?: number;
++};
++
++export default function PasswordInput({
++  id,
++  label,
++  value,
++  onChange,
++  autoComplete,
++  hint,
++  minLength,
++}: PasswordInputProps) {
++  const [visible, setVisible] = useState(false);
++  const hintId = hint ? `${id}-hint` : undefined;
++
++  return (
++    <div>
++      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-[#3a3a3a]">
++        {label}
++      </label>
++      <div className="relative">
++        <input
++          id={id}
++          type={visible ? "text" : "password"}
++          value={value}
++          onChange={(event) => onChange(event.target.value)}
++          autoComplete={autoComplete}
++          required
++          minLength={minLength}
++          aria-describedby={hintId}
++          placeholder="パスワードを入力"
++          className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-primary-light)] py-3 pl-3 pr-12 text-sm outline-none focus:border-[var(--color-primary)]"
++        />
++        <button
++          type="button"
++          onClick={() => setVisible((current) => !current)}
++          aria-label={visible ? "パスワードを非表示にする" : "パスワードを表示する"}
++          aria-pressed={visible}
++          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#555]"
++        >
++          {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
++        </button>
++      </div>
++      {hint && (
++        <p id={hintId} className="mt-1 text-xs text-[#666]">
++          {hint}
++        </p>
++      )}
++    </div>
++  );
++}
+diff --git a/src/components/UserSearch.tsx b/src/components/UserSearch.tsx
+new file mode 100644
+index 0000000..ee4ee8a
+--- /dev/null
++++ b/src/components/UserSearch.tsx
+@@ -0,0 +1,79 @@
++"use client";
++
++import { useState } from "react";
++import Link from "next/link";
++import { Search } from "lucide-react";
++
++type SearchResult = {
++  id: string;
++  name: string;
++  avatarUrl: string | null;
++};
++
++export default function UserSearch({ autoFocus = false }: { autoFocus?: boolean }) {
++  const [query, setQuery] = useState("");
++  const [results, setResults] = useState<SearchResult[]>([]);
++  const [searching, setSearching] = useState(false);
++  const [searched, setSearched] = useState(false);
++
++  async function handleSearch(value: string) {
++    setQuery(value);
++    if (!value.trim()) {
++      setResults([]);
++      setSearched(false);
++      return;
++    }
++    setSearching(true);
++    try {
++      const res = await fetch(`/api/users/search?q=${encodeURIComponent(value)}`);
++      const data = await res.json();
++      setResults(Array.isArray(data) ? data : []);
++    } catch {
++      setResults([]);
++    } finally {
++      setSearching(false);
++      setSearched(true);
++    }
++  }
++
++  return (
++    <div>
++      <label htmlFor="user-search" className="text-sm font-semibold text-[#3a3a3a]">
++        友達を探す（名前で検索）
++      </label>
++      <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3">
++        <Search size={18} aria-hidden="true" className="shrink-0 text-[#666]" />
++        <input
++          id="user-search"
++          type="search"
++          value={query}
++          autoFocus={autoFocus}
++          onChange={(event) => handleSearch(event.target.value)}
++          placeholder="名前を入力..."
++          className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none"
++        />
++      </div>
++
++      <div className="mt-3">
++        {searching && <p className="text-sm text-[#666]">検索中...</p>}
++        {!searching && searched && query.trim() && results.length === 0 && (
++          <p className="text-sm text-[#666]">
++            「{query.trim()}」に一致するユーザーは見つかりませんでした。名前の表記を変えて試してみてください。
++          </p>
++        )}
++        {results.map((result) => (
++          <Link key={result.id} href={`/users/${result.id}`} className="flex items-center gap-3 py-2">
++            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-sm font-bold text-[var(--color-primary)]">
++              {result.avatarUrl ? (
++                <img src={result.avatarUrl} alt="" className="h-full w-full object-cover" />
++              ) : (
++                result.name[0]
++              )}
++            </div>
++            <span className="text-sm font-semibold">{result.name}</span>
++          </Link>
++        ))}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/hooks/useRedirectIfAuthenticated.ts b/src/hooks/useRedirectIfAuthenticated.ts
+new file mode 100644
+index 0000000..7eab1ea
+--- /dev/null
++++ b/src/hooks/useRedirectIfAuthenticated.ts
+@@ -0,0 +1,34 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { useRouter } from "next/navigation";
++
++/**
++ * ログイン済みのユーザーがログイン／登録画面を開いたらホームへ戻す。
++ * 確認中は checking=true を返し、フォームのちらつきを防ぐ。
++ */
++export function useRedirectIfAuthenticated() {
++  const [checking, setChecking] = useState(true);
++  const router = useRouter();
++
++  useEffect(() => {
++    let cancelled = false;
++    fetch("/api/me")
++      .then((res) => {
++        if (cancelled) return;
++        if (res.ok) {
++          router.replace("/");
++        } else {
++          setChecking(false);
++        }
++      })
++      .catch(() => {
++        if (!cancelled) setChecking(false);
++      });
++    return () => {
++      cancelled = true;
++    };
++  }, [router]);
++
++  return { checking };
++}

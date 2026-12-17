@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { formatRelativeTime } from "@/lib/formatRelativeTime";
 
 type Notification = {
   id: string;
@@ -61,9 +62,9 @@ export default function NotificationsPage() {
         <p className="text-center text-[#666] mt-10">まだ通知はありません</p>
       ) : (
         notifications.map((n) => (
-          <Link key={n.id} href={linkFor(n)}>
+          <Link key={n.id} href={linkFor(n)} aria-label={`${n.fromUserName}${TYPE_TEXT[n.type]}${n.isRead ? "" : "（未読）"}`}>
             <div
-              className={`flex items-center gap-3 px-4 py-3 ${
+              className={`flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3 ${
                 !n.isRead ? "bg-[var(--color-primary-light)]" : ""
               }`}
             >
@@ -74,10 +75,21 @@ export default function NotificationsPage() {
                   n.fromUserName[0]
                 )}
               </div>
-              <p className="text-sm">
-                <span className="font-semibold">{n.fromUserName}</span>
-                {TYPE_TEXT[n.type]}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className={`text-sm ${!n.isRead ? "font-medium" : ""}`}>
+                  <span className="font-semibold">{n.fromUserName}</span>
+                  {TYPE_TEXT[n.type]}
+                </p>
+                <time dateTime={n.createdAt} className="mt-0.5 block text-xs text-[#666]">
+                  {formatRelativeTime(n.createdAt)}
+                </time>
+              </div>
+              {!n.isRead && (
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-primary)]">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[var(--color-primary)]" />
+                  未読
+                </span>
+              )}
             </div>
           </Link>
         ))

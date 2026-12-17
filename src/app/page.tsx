@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, CheckCircle2, Heart, MessageCircle, Search } from "lucide-react";
+import { Bell, Bookmark, CheckCircle2, Heart, MessageCircle, Search, Users } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { formatRelativeTime } from "@/lib/formatRelativeTime";
 import CommentSheet from "@/components/CommentSheet";
 import ImageViewer from "@/components/ImageViewer";
 
@@ -137,17 +138,25 @@ export default function Home() {
         <h1 className="text-xl font-bold text-[var(--color-primary)]">StuNs</h1>
         {user ? (
           <div className="flex items-center gap-3 text-sm">
-            <Link href="/bookmarks" aria-label="保存した質問">
+            <Link href="/search" aria-label="ユーザーを検索" className="flex h-9 w-9 items-center justify-center">
+              <Users size={22} className="text-[#3a3a3a]" />
+            </Link>
+            <Link href="/bookmarks" aria-label="保存した質問" className="flex h-9 w-9 items-center justify-center">
               <Bookmark size={22} className="text-[#3a3a3a]" />
             </Link>
-            <Link href="/notifications" className="relative" aria-label={unreadCount > 0 ? `通知、未読${unreadCount}件` : "通知"}>
-              <Heart
+            <Link href="/notifications" className="relative flex h-9 w-9 items-center justify-center" aria-label={unreadCount > 0 ? `通知、未読${unreadCount}件` : "通知"}>
+              <Bell
                 size={24}
                 className={unreadCount > 0 ? "text-[var(--color-primary)]" : "text-[#3a3a3a]"}
                 fill={unreadCount > 0 ? "var(--color-primary)" : "none"}
               />
+              {unreadCount > 0 && (
+                <span aria-hidden="true" className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </Link>
-            <span className="text-[#3a3a3a]">{user.name}</span>
+            <span className="max-w-24 truncate text-[#3a3a3a]">{user.name}</span>
             <button onClick={handleLogout} className="text-[#666]">
               ログアウト
             </button>
@@ -161,11 +170,15 @@ export default function Home() {
       </div>
 
       {/* 科目フィルター */}
-      <div className="flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
+      <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
         <button
-          onClick={() => setSelectedSubject(null)}
+          onClick={() => {
+            setSelectedSubject(null);
+            setUnansweredOnly(false);
+          }}
+          aria-pressed={selectedSubject === null && !unansweredOnly}
           className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium border ${
-            selectedSubject === null
+            selectedSubject === null && !unansweredOnly
               ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
               : "bg-white text-[#3a3a3a] border-[var(--color-border)]"
           }`}
@@ -216,13 +229,30 @@ export default function Home() {
       {/* 投稿一覧 */}
       <div className="py-3">
         {filteredQuestions.length === 0 ? (
-          <p className="text-center text-[#666] mt-10">
-            {searchTerm.trim()
-              ? "キーワードに一致する質問はありません"
-              : unansweredOnly
-                ? "未回答の質問はありません"
-                : "この科目の質問はまだありません"}
-          </p>
+          <div className="mt-10 px-4 text-center">
+            <p className="text-[#666]">
+              {searchTerm.trim()
+                ? `「${searchTerm.trim()}」に一致する質問はありません`
+                : unansweredOnly
+                  ? "未回答の質問はありません"
+                  : selectedSubject
+                    ? `${selectedSubject}の質問はまだありません`
+                    : "質問はまだありません"}
+            </p>
+            {(searchTerm.trim() || unansweredOnly || selectedSubject) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setUnansweredOnly(false);
+                  setSelectedSubject(null);
+                }}
+                className="mt-3 rounded-full border border-[var(--color-primary)] px-4 py-1.5 text-sm font-semibold text-[var(--color-primary)]"
+              >
+                絞り込みを解除する
+              </button>
+            )}
+          </div>
         ) : (
           filteredQuestions.map((q) => (
             <div key={q.id} className="bg-white border-b border-[var(--color-border)] pb-2 mb-2">
@@ -240,8 +270,12 @@ export default function Home() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#3a3a3a]">{q.authorName}</div>
-                  <div className="text-xs text-[#666]">{q.subject || "その他"}</div>
+                  <div className="truncate text-sm font-semibold text-[#3a3a3a]">{q.authorName}</div>
+                  <div className="text-xs text-[#666]">
+                    {q.subject || "その他"}
+                    {" ・ "}
+                    <time dateTime={q.createdAt}>{formatRelativeTime(q.createdAt)}</time>
+                  </div>
                 </div>
               </Link>
 
@@ -268,9 +302,7 @@ export default function Home() {
                       className="text-[var(--color-primary)]"
                       fill={q.likedByMe ? "var(--color-primary)" : "none"}
                     />
-                    {q.likeCount > 0 && (
-                      <span className="text-sm text-[#3a3a3a]">{q.likeCount}</span>
-                    )}
+                    <span className="text-sm text-[#3a3a3a]">{q.likeCount}</span>
                   </button>
                   <button
                     onClick={(e) => {
@@ -282,9 +314,7 @@ export default function Home() {
                     aria-label="コメント"
                   >
                     <MessageCircle size={22} className="text-[#3a3a3a]" />
-                    {q.commentCount > 0 && (
-                      <span className="text-sm text-[#3a3a3a]">{q.commentCount}</span>
-                    )}
+                    <span className="text-sm text-[#3a3a3a]">{q.commentCount}</span>
                   </button>
                   <button
                     onClick={(e) => handleBookmark(e, q.id)}
@@ -297,15 +327,15 @@ export default function Home() {
                   </button>
                 </div>
 
-                <div className="px-4">
-                  <p className="text-sm">
-                    {q.acceptedCommentId && (
-                      <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                        <CheckCircle2 size={13} />解決済み
-                      </span>
-                    )}
-                    <span className="font-semibold">{q.title}</span>
-                    <span className="text-[#3a3a3a]"> {q.body}</span>
+                <div className="px-4 pb-1">
+                  {q.acceptedCommentId && (
+                    <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                      <CheckCircle2 size={13} />解決済み
+                    </span>
+                  )}
+                  <h2 className="break-words text-sm font-bold text-[#14212e]">{q.title}</h2>
+                  <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">
+                    {q.body}
                   </p>
                 </div>
               </Link>

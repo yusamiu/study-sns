@@ -15,6 +15,13 @@ export async function POST(request: Request) {
     );
   }
 
+  if (typeof password !== "string" || password.length < 8) {
+    return Response.json(
+      { error: "パスワードは8文字以上で入力してください" },
+      { status: 400 }
+    );
+  }
+
   const { env } = await getCloudflareContext({ async: true });
   const db = getDb(env.DB);
 

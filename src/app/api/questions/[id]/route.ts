@@ -70,8 +70,17 @@ export async function GET(
     ? await db.select({ id: bookmarks.id }).from(bookmarks).where(and(eq(bookmarks.userId, viewerUserId), eq(bookmarks.questionId, id)))
     : [];
 
+  const [author] = await db
+    .select({ name: users.name, avatarUrl: users.avatarUrl })
+    .from(users)
+    .where(eq(users.id, question.userId));
+
   return Response.json({
-    question,
+    question: {
+      ...question,
+      authorName: author?.name ?? "不明なユーザー",
+      authorAvatarUrl: author?.avatarUrl ?? null,
+    },
     comments: questionComments.map((comment) => ({ ...comment, isQuestionAuthor: comment.userId === question.userId })),
     viewerUserId,
     bookmarkedByMe: Boolean(saved),

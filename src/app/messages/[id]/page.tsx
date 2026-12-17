@@ -89,7 +89,7 @@ export default function ChatPage() {
     <div className="w-full max-w-[480px] h-full min-h-0 mx-auto bg-white flex flex-col overflow-hidden">
       {/* ヘッダー(相手の情報) */}
       <div className="relative z-40 shrink-0 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
-        <Link href="/messages" className="shrink-0 text-[#3a3a3a]">
+        <Link href="/messages" aria-label="メッセージ一覧に戻る" className="flex h-9 w-9 shrink-0 items-center justify-center text-[#3a3a3a]">
           <ChevronLeft size={24} />
         </Link>
         {partner && (
@@ -133,7 +133,8 @@ export default function ChatPage() {
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="shrink-0 text-[var(--color-primary)]"
+          aria-label="画像を添付する"
+          className="flex h-10 w-10 shrink-0 items-center justify-center text-[var(--color-primary)] disabled:opacity-50"
         >
           <ImageIcon size={24} />
         </button>
@@ -154,7 +155,7 @@ export default function ChatPage() {
             if (e.key === "Enter") handleSend();
           }}
         />
-        <button onClick={handleSend} className="shrink-0 text-[var(--color-primary)]">
+        <button onClick={handleSend} aria-label="メッセージを送信する" className="flex h-10 w-10 shrink-0 items-center justify-center text-[var(--color-primary)]">
           <Send size={22} />
         </button>
       </div>

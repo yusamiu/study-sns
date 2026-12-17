@@ -20,8 +20,9 @@ export default function BottomNav() {
       style={{
         position: "fixed",
         bottom: 0,
-        left: 0,
-        right: 0,
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "min(100%, 480px)",
         height: 56,
         boxSizing: "content-box",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
@@ -30,6 +31,8 @@ export default function BottomNav() {
         alignItems: "center",
         backgroundColor: "white",
         borderTop: "1px solid #dbdbdb",
+        borderLeft: "1px solid #dbdbdb",
+        borderRight: "1px solid #dbdbdb",
         zIndex: 50,
       }}
     >

@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Study SNS",
-  description: "高校生・学生向け学習SNS",
+  title: "StuNs | 学習SNS",
+  description: "高校生・学生向け学習SNS「StuNs」。科目ごとに質問・回答できます。",
 };
 
 export const viewport: Viewport = {

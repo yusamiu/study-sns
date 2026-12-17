@@ -121,7 +121,7 @@ export default function CommentSheet({
                     aria-pressed={c.likedByMe}
                   >
                     <Heart size={16} className="text-[var(--color-primary)]" fill={c.likedByMe ? "var(--color-primary)" : "none"} />
-                    {c.likeCount > 0 && <span className="text-xs text-[#666]">{c.likeCount}</span>}
+                    <span className="text-xs text-[#666]">{c.likeCount}</span>
                   </button>
                 </div>
               </div>

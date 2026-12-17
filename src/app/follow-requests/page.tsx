@@ -48,7 +48,7 @@ export default function FollowRequestsPage() {
   return (
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
-        <button onClick={() => router.back()}>
+        <button onClick={() => router.back()} aria-label="前の画面に戻る" className="flex h-9 w-9 items-center justify-center">
           <ChevronLeft size={24} className="text-[#3a3a3a]" />
         </button>
         <h1 className="text-sm font-semibold">フォローリクエスト</h1>

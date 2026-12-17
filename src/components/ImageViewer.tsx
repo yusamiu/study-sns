@@ -16,7 +16,8 @@ export default function ImageViewer({
     >
       <button
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 text-white"
+        aria-label="画像表示を閉じる"
+        className="absolute top-4 right-4 z-10 flex h-11 w-11 items-center justify-center text-white"
       >
         <X size={28} />
       </button>

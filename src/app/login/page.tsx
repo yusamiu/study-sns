@@ -1,9 +1,12 @@
-﻿"use client";
+"use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
+import { useRedirectIfAuthenticated } from "@/hooks/useRedirectIfAuthenticated";
 
 export default function LoginPage() {
+  const { checking } = useRedirectIfAuthenticated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,29 +31,42 @@ export default function LoginPage() {
     router.push("/");
   }
 
+  if (checking) {
+    return <p className="mt-10 text-center text-[#666]">読み込み中...</p>;
+  }
+
   return (
     <div className="max-w-[400px] mx-auto min-h-screen flex flex-col justify-center px-8">
-      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-10">
-        Stuns
+      <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
+        StuNs
       </h1>
+      <p className="mb-8 text-center text-sm text-[#666]">学習SNSにログイン</p>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="メールアドレス"
-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
-        />
-        <input
-          type="password"
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label htmlFor="login-email" className="mb-1 block text-sm font-semibold text-[#3a3a3a]">
+            メールアドレス
+          </label>
+          <input
+            id="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+            placeholder="例: you@example.com"
+            className="w-full border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
+          />
+        </div>
+        <PasswordInput
+          id="login-password"
+          label="パスワード"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="パスワード"
-          className="border border-[var(--color-border)] bg-[var(--color-primary-light)] rounded-lg px-3 py-3 text-sm outline-none focus:border-[var(--color-primary)]"
+          onChange={setPassword}
+          autoComplete="current-password"
         />
 
-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+        {error && <p role="alert" className="text-red-500 text-sm text-center">{error}</p>}
 
         <button
           type="submit"
@@ -72,6 +88,11 @@ export default function LoginPage() {
         <Link href="/register" className="text-[var(--color-primary)] font-semibold">
           新規登録
         </Link>
+      </p>
+      <p className="mt-6 text-center text-xs text-[#666]">
+        <Link href="/terms" className="underline">利用規約</Link>
+        {" ・ "}
+        <Link href="/privacy" className="underline">プライバシーポリシー</Link>
       </p>
     </div>
   );
