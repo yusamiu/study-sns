@@ -8,6 +8,12 @@ export const users = sqliteTable("users", {
   passwordHash: text("password_hash").notNull(),
   isPrivate: integer("is_private", { mode: "boolean" }).notNull().default(false),
   isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+  // 通知設定。既存ユーザーも含め、初期値はすべて通知オン。
+  notifyFollow: integer("notify_follow", { mode: "boolean" }).notNull().default(true),
+  notifyFollowRequest: integer("notify_follow_request", { mode: "boolean" }).notNull().default(true),
+  notifyLikeQuestion: integer("notify_like_question", { mode: "boolean" }).notNull().default(true),
+  notifyComment: integer("notify_comment", { mode: "boolean" }).notNull().default(true),
+  notifyLikeComment: integer("notify_like_comment", { mode: "boolean" }).notNull().default(true),
   avatarUrl: text("avatar_url"),
   bio: text("bio"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),

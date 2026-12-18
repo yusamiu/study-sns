@@ -28,6 +28,7 @@ export async function GET(
       bio: users.bio,
       avatarUrl: users.avatarUrl,
       isPrivate: users.isPrivate,
+      isAdmin: users.isAdmin,
     })
     .from(users)
     .where(eq(users.id, id));

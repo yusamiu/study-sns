@@ -1,10 +1,11 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { likes, questions, notifications } from "@/db/schema";
+import { likes, questions } from "@/db/schema";
 import { randomUUID } from "crypto";
 import { and, eq } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(
   request: Request,
@@ -45,18 +46,13 @@ export async function POST(
       createdAt: new Date(),
     });
 
-    // 質問の投稿者に通知を送る(自分の投稿に自分でいいねした場合は送らない)
-    if (question.userId !== userId) {
-      await db.insert(notifications).values({
-        id: randomUUID(),
-        userId: question.userId,
-        fromUserId: userId,
-        type: "like_question",
-        questionId: id,
-        isRead: false,
-        createdAt: new Date(),
-      });
-    }
+    // 質問の投稿者に通知を送る(自分宛て・通知オフの場合は作らない)
+    await createNotification(db, {
+      userId: question.userId,
+      fromUserId: userId,
+      type: "like_question",
+      questionId: id,
+    });
 
     return Response.json({ liked: true });
   }

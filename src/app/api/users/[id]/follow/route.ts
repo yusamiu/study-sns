@@ -1,10 +1,11 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { follows, users, notifications } from "@/db/schema";
+import { follows, users } from "@/db/schema";
 import { randomUUID } from "crypto";
 import { and, eq } from "drizzle-orm";
 import { isBlockedBetween } from "@/lib/question-access";
+import { createNotification } from "@/lib/notifications";
 
 // フォローする/解除する(トグル)
 export async function POST(
@@ -53,14 +54,12 @@ export async function POST(
     createdAt: new Date(),
   });
 
-  // 通知を送る(非公開なら「申請が来た」、公開なら「フォローされた」)
-  await db.insert(notifications).values({
-    id: randomUUID(),
+  // 通知を送る(非公開なら「申請が来た」、公開なら「フォローされた」)。
+  // 相手がその種類の通知をオフにしている場合は作らない。
+  await createNotification(db, {
     userId: targetUserId,
     fromUserId: myUserId,
     type: isPrivate ? "follow_request" : "follow",
-    isRead: false,
-    createdAt: new Date(),
   });
 
   return Response.json({

@@ -4,31 +4,7 @@ import { getDb } from "@/db";
 import { questions, comments, commentLikes, likes, notifications, bookmarks, users } from "@/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
-import { v2 as cloudinary } from "cloudinary";
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-function getCloudinaryPublicId(imageUrl: string) {
-  try {
-    const url = new URL(imageUrl);
-    if (url.hostname !== "res.cloudinary.com") return null;
-    const parts = url.pathname.split("/").filter(Boolean);
-    const uploadIndex = parts.indexOf("upload");
-    if (uploadIndex < 0) return null;
-    const versionIndex = parts.findIndex((part, index) => index > uploadIndex && /^v\d+$/.test(part));
-    if (versionIndex < 0) return null;
-    const assetParts = parts.slice(versionIndex + 1);
-    if (assetParts.length === 0) return null;
-    assetParts[assetParts.length - 1] = assetParts[assetParts.length - 1].replace(/\.[^.]+$/, "");
-    return assetParts.join("/") || null;
-  } catch {
-    return null;
-  }
-}
+import { deleteCloudinaryImage } from "@/lib/cloudinary-images";
 
 export async function GET(
   request: Request,
@@ -147,13 +123,10 @@ export async function DELETE(
   if (!question) return Response.json({ error: "投稿が見つかりません" }, { status: 404 });
   if (question.userId !== userId) return Response.json({ error: "投稿した本人だけが削除できます" }, { status: 403 });
 
-  const imagePublicId = question.imageUrl ? getCloudinaryPublicId(question.imageUrl) : null;
-  if (imagePublicId) {
-    try {
-      await cloudinary.uploader.destroy(imagePublicId);
-    } catch {
-      return Response.json({ error: "画像を削除できませんでした。投稿は削除されていません" }, { status: 502 });
-    }
+  try {
+    await deleteCloudinaryImage(question.imageUrl);
+  } catch {
+    return Response.json({ error: "画像を削除できませんでした。投稿は削除されていません" }, { status: 502 });
   }
 
   const questionComments = await db.select({ id: comments.id }).from(comments).where(eq(comments.questionId, id));

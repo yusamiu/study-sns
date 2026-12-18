@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Flag } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
+import AdminBadge from "@/components/AdminBadge";
+import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
 
 type Question = {
   id: string;
@@ -21,6 +23,7 @@ type UserInfo = {
   bio: string | null;
   avatarUrl: string | null;
   isPrivate: boolean;
+  isAdmin?: boolean;
 };
 
 type FollowInfo = {
@@ -151,7 +154,7 @@ export default function UserProfilePage() {
 
       {/* 名前・自己紹介・フォローボタン */}
       <div className="px-4 pb-3">
-        <div className="font-semibold text-sm">{targetUser.name}</div>
+        <div className="flex items-center gap-1.5 font-semibold text-sm">{targetUser.name}{targetUser.isAdmin && <AdminBadge />}</div>
         {targetUser.isPrivate && <div className="mt-1 text-xs text-[#666]">🔒 鍵アカウント</div>}
         {targetUser.bio && <div className="text-sm text-[#3a3a3a] mt-1">{targetUser.bio}</div>}
 
@@ -193,20 +196,8 @@ export default function UserProfilePage() {
         </p>
       )}
 
-      {/* 3列グリッド */}
-      {!blockInfo.blockedByMe && <div className="grid grid-cols-3 gap-[2px] border-t border-[var(--color-border)]">
-        {questions.map((q) => (
-          <Link key={q.id} href={`/questions/${q.id}`} className="aspect-square bg-[var(--color-primary-light)]">
-            {q.imageUrl ? (
-              <img src={q.imageUrl} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[10px] text-[var(--color-primary)] p-1 text-center">
-                {q.title}
-              </div>
-            )}
-          </Link>
-        ))}
-      </div>}
+      {/* 3列グリッド（科目・投稿日つき） */}
+      {!blockInfo.blockedByMe && <ProfileQuestionGrid questions={questions} />}
     </div>
     {reportOpen && <ReportDialog reportedUserId={targetUserId} targetLabel="このユーザー" onClose={() => setReportOpen(false)} />}
     </>

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { Menu } from "lucide-react";
+import AdminBadge from "@/components/AdminBadge";
+import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
 
 type Question = {
   id: string;
@@ -24,6 +26,7 @@ type MeData = {
   name: string;
   bio: string | null;
   avatarUrl: string | null;
+  isAdmin?: boolean;
 };
 
 export default function ProfilePage() {
@@ -100,7 +103,7 @@ useEffect(() => {
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       {/* 上部バー */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
-        <span className="font-semibold text-sm">{user.name}</span>
+        <span className="flex items-center gap-1.5 font-semibold text-sm">{user.name}{user.isAdmin && <AdminBadge />}</span>
         <Link href="/settings" aria-label="設定">
           <Menu size={22} className="text-[#3a3a3a]" />
         </Link>
@@ -177,7 +180,7 @@ useEffect(() => {
           </div>
         ) : (
           <>
-            <div className="font-semibold text-sm">{user.name}</div>
+            <div className="flex items-center gap-1.5 font-semibold text-sm">{user.name}{user.isAdmin && <AdminBadge />}</div>
             {user.bio && <div className="text-sm text-[#3a3a3a] mt-1">{user.bio}</div>}
             <button
               onClick={() => setEditing(true)}
@@ -189,20 +192,8 @@ useEffect(() => {
         )}
       </div>
 
-      {/* 3列グリッド */}
-      <div className="grid grid-cols-3 gap-[2px] border-t border-[var(--color-border)]">
-        {questions.map((q) => (
-          <Link key={q.id} href={`/questions/${q.id}`} className="aspect-square bg-[var(--color-primary-light)]">
-            {q.imageUrl ? (
-              <img src={q.imageUrl} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[10px] text-[var(--color-primary)] p-1 text-center">
-                {q.title}
-              </div>
-            )}
-          </Link>
-        ))}
-      </div>
+      {/* 3列グリッド（科目・投稿日つき） */}
+      <ProfileQuestionGrid questions={questions} />
     </div>
   );
 }

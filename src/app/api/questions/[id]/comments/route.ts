@@ -1,10 +1,11 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { comments, questions, notifications, commentLikes, users } from "@/db/schema";
+import { comments, questions, commentLikes, users } from "@/db/schema";
 import { randomUUID } from "crypto";
 import { asc, eq } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(
   request: Request,
@@ -42,19 +43,14 @@ export async function POST(
 
   await db.insert(comments).values(newComment);
 
-  // 質問の投稿者に通知を送る(自分の投稿に自分でコメントした場合は送らない)
-  if (question.userId !== userId) {
-    await db.insert(notifications).values({
-      id: randomUUID(),
-      userId: question.userId,
-      fromUserId: userId,
-      type: "comment",
-      questionId: id,
-      commentId: newComment.id,
-      isRead: false,
-      createdAt: new Date(),
-    });
-  }
+  // 質問の投稿者に通知を送る(自分宛て・通知オフの場合は作らない)
+  await createNotification(db, {
+    userId: question.userId,
+    fromUserId: userId,
+    type: "comment",
+    questionId: id,
+    commentId: newComment.id,
+  });
 
   return Response.json({
     message: "コメントしました",
