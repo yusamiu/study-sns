@@ -16,6 +16,7 @@ import {
   loginEvents,
   messages,
   notifications,
+  passwordResetTokens,
   questions,
   reports,
   users,
@@ -260,6 +261,7 @@ export async function DELETE(request: Request) {
       .delete(reports)
       .where(or(eq(reports.reporterId, userId), eq(reports.reportedUserId, userId))),
     db.delete(loginEvents).where(eq(loginEvents.userId, userId)),
+    db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId)),
     db.delete(users).where(eq(users.id, userId))
   );
 

@@ -1,9 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
-import { getCurrentUserId } from "@/lib/session";
+import { createSessionToken, getCurrentUserId, sessionCookie } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   const { env } = await getCloudflareContext({ async: true });
   const db = getDb(env.DB);
   const [user] = await db
-    .select({ passwordHash: users.passwordHash })
+    .select({ passwordHash: users.passwordHash, sessionVersion: users.sessionVersion })
     .from(users)
     .where(eq(users.id, userId));
 
@@ -71,7 +71,20 @@ export async function POST(request: Request) {
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+  // 他端末のセッションを失効させるため session_version を進め、
+  // この端末には新しいバージョンのセッションを発行し直す。
+  const [updated] = await db
+    .update(users)
+    .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` })
+    .where(eq(users.id, userId))
+    .returning({ sessionVersion: users.sessionVersion });
 
-  return Response.json({ message: "パスワードを変更しました" });
+  const response = Response.json({ message: "パスワードを変更しました" });
+  response.headers.set(
+    "Set-Cookie",
+    sessionCookie(
+      await createSessionToken(userId, updated?.sessionVersion ?? user.sessionVersion + 1)
+    )
+  );
+  return response;
 }

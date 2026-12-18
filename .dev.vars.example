@@ -1,0 +1,14 @@
+# ローカル開発用の環境変数サンプル。
+# 実際の値は .dev.vars に書く（.dev.vars はGitに保存されない）。
+# 本番では `npx wrangler secret put <名前>` で設定する。
+
+SESSION_SECRET="change-me"
+CLOUDINARY_CLOUD_NAME=""
+CLOUDINARY_API_KEY=""
+CLOUDINARY_API_SECRET=""
+
+# パスワード再設定メール（Resend）。
+# 両方を設定すると再設定機能が有効になる。
+# EMAIL_FROM のドメインは Resend で認証済みであること。
+RESEND_API_KEY=""
+EMAIL_FROM="StuNs <noreply@example.com>"

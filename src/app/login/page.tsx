@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import PasswordInput from "@/components/PasswordInput";
@@ -12,6 +12,14 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const [resetAvailable, setResetAvailable] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/password-reset/status")
+      .then((res) => res.json())
+      .then((data) => setResetAvailable(Boolean(data.available)))
+      .catch(() => setResetAvailable(false));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +84,14 @@ export default function LoginPage() {
           {loading ? "ログイン中..." : "ログイン"}
         </button>
       </form>
+
+      {resetAvailable && (
+        <p className="mt-4 text-center text-sm">
+          <Link href="/password-reset" className="text-[var(--color-primary)] font-semibold">
+            パスワードをお忘れですか？
+          </Link>
+        </p>
+      )}
 
       <div className="flex items-center gap-3 my-6">
         <div className="flex-1 h-px bg-[var(--color-border)]" />

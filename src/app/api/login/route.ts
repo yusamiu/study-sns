@@ -1,4 +1,4 @@
-﻿import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
 import { loginEvents, users } from "@/db/schema";
 import { createSessionToken, sessionCookie } from "@/lib/session";
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     name: user.name,
   });
 
-  response.headers.set("Set-Cookie", sessionCookie(await createSessionToken(user.id)));
+  response.headers.set("Set-Cookie", sessionCookie(await createSessionToken(user.id, user.sessionVersion)));
 
   return response;
 }

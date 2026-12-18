@@ -1,4 +1,8 @@
 import { cookies } from "next/headers";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { users } from "@/db/schema";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const encoder = new TextEncoder();
@@ -25,7 +29,7 @@ async function getSigningKey(secret: string) {
   );
 }
 
-export async function createSessionToken(userId: string) {
+export async function createSessionToken(userId: string, sessionVersion = 0) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is not configured");
 
@@ -33,6 +37,7 @@ export async function createSessionToken(userId: string) {
     encoder.encode(
       JSON.stringify({
         sub: userId,
+        sv: sessionVersion,
         exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
       })
     )
@@ -65,6 +70,7 @@ export async function getCurrentUserId() {
 
     const session = JSON.parse(new TextDecoder().decode(fromBase64Url(payload))) as {
       sub?: unknown;
+      sv?: unknown;
       exp?: unknown;
     };
     if (
@@ -74,6 +80,17 @@ export async function getCurrentUserId() {
     ) {
       return null;
     }
+
+    // パスワード変更・再設定で session_version が進んだユーザーの
+    // 古いセッションを失効させる。sv が無い既存トークンは 0 として扱う。
+    const tokenVersion = typeof session.sv === "number" ? session.sv : 0;
+    const { env } = await getCloudflareContext({ async: true });
+    const db = getDb(env.DB);
+    const [user] = await db
+      .select({ sessionVersion: users.sessionVersion })
+      .from(users)
+      .where(eq(users.id, session.sub));
+    if (!user || user.sessionVersion !== tokenVersion) return null;
 
     return session.sub;
   } catch {

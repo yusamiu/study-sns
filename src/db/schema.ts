@@ -16,6 +16,18 @@ export const users = sqliteTable("users", {
   notifyLikeComment: integer("notify_like_comment", { mode: "boolean" }).notNull().default(true),
   avatarUrl: text("avatar_url"),
   bio: text("bio"),
+  // セッション失効用。パスワード変更・再設定のたびに増やし、
+  // 古いバージョンのセッショントークンを無効にする。
+  sessionVersion: integer("session_version").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+// パスワード再設定トークン。トークン本体は保存せず、SHA-256ハッシュのみ保存する。
+export const passwordResetTokens = sqliteTable("password_reset_tokens", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 // 成功したログインの記録。IPアドレスやパスワードは保存しない。
