@@ -35,6 +35,8 @@ export const questions = sqliteTable("questions", {
   acceptedCommentId: text("accepted_comment_id"),
   visibility: text("visibility", { enum: ["public", "followers", "close_friends"] }).notNull().default("public"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  // 編集した日時。未編集の投稿はnull。
+  updatedAt: integer("updated_at", { mode: "timestamp" }),
 });
 // コメント・回答テーブル
 export const comments = sqliteTable("comments", {

@@ -65,6 +65,7 @@ export async function GET(request: Request) {
       acceptedCommentId: questions.acceptedCommentId,
       visibility: questions.visibility,
       createdAt: questions.createdAt,
+      updatedAt: questions.updatedAt,
       authorId: questions.userId,
       authorName: users.name,
       authorAvatarUrl: users.avatarUrl,

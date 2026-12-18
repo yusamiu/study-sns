@@ -4,7 +4,13 @@ import { getDb } from "@/db";
 import { questions, comments, commentLikes, likes, notifications, bookmarks, users } from "@/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
-import { deleteCloudinaryImage } from "@/lib/cloudinary-images";
+import { deleteCloudinaryImage, getCloudinaryPublicId } from "@/lib/cloudinary-images";
+import {
+  QUESTION_BODY_MAX_LENGTH,
+  QUESTION_TITLE_MAX_LENGTH,
+  QUESTION_VISIBILITIES,
+  SUBJECTS,
+} from "@/lib/question-constants";
 
 export async function GET(
   request: Request,
@@ -106,6 +112,127 @@ export async function PATCH(
     .where(eq(questions.id, id));
 
   return Response.json({ acceptedCommentId: commentId });
+}
+
+/** 投稿の編集。PATCHはベストアンサー選択に使うため、編集はPUTで受ける。 */
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return Response.json({ error: "ログインしてください" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const { env } = await getCloudflareContext({ async: true });
+  const db = getDb(env.DB);
+  const [question] = await db.select().from(questions).where(eq(questions.id, id));
+
+  if (!question) {
+    return Response.json({ error: "投稿が見つかりません" }, { status: 404 });
+  }
+  if (question.userId !== userId) {
+    return Response.json({ error: "投稿した本人だけが編集できます" }, { status: 403 });
+  }
+
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object") {
+    return Response.json({ error: "入力内容を確認してください" }, { status: 400 });
+  }
+
+  const { title, body, subject, imageUrl, visibility } = payload as Record<string, unknown>;
+
+  if (typeof title !== "string" || !title.trim()) {
+    return Response.json({ error: "タイトルを入力してください" }, { status: 400 });
+  }
+  if (title.trim().length > QUESTION_TITLE_MAX_LENGTH) {
+    return Response.json(
+      { error: `タイトルは${QUESTION_TITLE_MAX_LENGTH}文字までです` },
+      { status: 400 }
+    );
+  }
+  if (typeof body !== "string" || !body.trim()) {
+    return Response.json({ error: "質問内容を入力してください" }, { status: 400 });
+  }
+  if (body.trim().length > QUESTION_BODY_MAX_LENGTH) {
+    return Response.json(
+      { error: `質問内容は${QUESTION_BODY_MAX_LENGTH.toLocaleString()}文字までです` },
+      { status: 400 }
+    );
+  }
+
+  let nextSubject: string | null;
+  if (subject === undefined || subject === null || subject === "") {
+    nextSubject = null;
+  } else if (typeof subject === "string" && (SUBJECTS as readonly string[]).includes(subject)) {
+    nextSubject = subject;
+  } else {
+    return Response.json({ error: "科目を選び直してください" }, { status: 400 });
+  }
+
+  let nextVisibility = question.visibility;
+  if (visibility !== undefined) {
+    if (
+      typeof visibility !== "string" ||
+      !(QUESTION_VISIBILITIES as readonly string[]).includes(visibility)
+    ) {
+      return Response.json({ error: "公開範囲を選び直してください" }, { status: 400 });
+    }
+    nextVisibility = visibility as typeof question.visibility;
+  }
+
+  let nextImageUrl = question.imageUrl;
+  if (imageUrl !== undefined) {
+    if (imageUrl === null || imageUrl === "") {
+      nextImageUrl = null;
+    } else if (
+      typeof imageUrl === "string" &&
+      imageUrl.length <= 2048 &&
+      // 既存画像のままか、アップロードAPIが返すCloudinaryのURLだけを受け付ける
+      (imageUrl === question.imageUrl || getCloudinaryPublicId(imageUrl) !== null)
+    ) {
+      nextImageUrl = imageUrl;
+    } else {
+      return Response.json({ error: "画像を選び直してください" }, { status: 400 });
+    }
+  }
+
+  const updatedAt = new Date();
+  await db
+    .update(questions)
+    .set({
+      title: title.trim(),
+      body: body.trim(),
+      subject: nextSubject,
+      imageUrl: nextImageUrl,
+      visibility: nextVisibility,
+      updatedAt,
+    })
+    .where(and(eq(questions.id, id), eq(questions.userId, userId)));
+
+  // DB更新が成功してから古い画像を消す。DB更新失敗時に画像だけ消えるのを防ぐ。
+  if (question.imageUrl && question.imageUrl !== nextImageUrl) {
+    try {
+      await deleteCloudinaryImage(question.imageUrl);
+    } catch {
+      return Response.json(
+        {
+          error: "編集は保存されましたが、古い画像を削除できませんでした",
+          saved: true,
+          questionId: id,
+          updatedAt: updatedAt.toISOString(),
+        },
+        { status: 502 }
+      );
+    }
+  }
+
+  return Response.json({
+    message: "編集を保存しました",
+    questionId: id,
+    updatedAt: updatedAt.toISOString(),
+  });
 }
 
 export async function DELETE(

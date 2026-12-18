@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, Bookmark, CheckCircle2, ChevronLeft, Flag, Heart, Trash2 } from "lucide-react";
+import { Ban, Bookmark, CheckCircle2, ChevronLeft, Flag, Heart, Pencil, Trash2, X } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import LinkifiedText from "@/components/LinkifiedText";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
@@ -16,6 +16,7 @@ type Question = {
   imageUrl: string | null;
   userId: string;
   createdAt: string;
+  updatedAt: string | null;
   authorName: string;
   authorAvatarUrl: string | null;
   acceptedCommentId: string | null;
@@ -60,6 +61,13 @@ export default function QuestionDetailPage() {
   const [blockingAuthor, setBlockingAuthor] = useState(false);
   const [bookmarking, setBookmarking] = useState(false);
   const [commentSortOrder, setCommentSortOrder] = useState<CommentSortOrder>("newest");
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("edited") !== "1") return;
+    const timer = setTimeout(() => setSavedNotice(true), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   function loadQuestionLike() {
     fetch(`/api/questions/${id}/like`)
@@ -232,9 +240,14 @@ export default function QuestionDetailPage() {
         </button>
         <h1 className="text-sm font-semibold">投稿</h1>
         {viewerUserId === question.userId && (
-          <button type="button" onClick={handleDelete} disabled={deleting} aria-label="投稿を削除" className="ml-auto flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-600 disabled:opacity-50">
-            <Trash2 size={17} />{deleting ? "削除中..." : "削除"}
-          </button>
+          <div className="ml-auto flex items-center">
+            <Link href={`/questions/${id}/edit`} aria-label="投稿を編集" className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--color-primary)]">
+              <Pencil size={16} />編集
+            </Link>
+            <button type="button" onClick={handleDelete} disabled={deleting} aria-label="投稿を削除" className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-600 disabled:opacity-50">
+              <Trash2 size={17} />{deleting ? "削除中..." : "削除"}
+            </button>
+          </div>
         )}
         {viewerUserId && viewerUserId !== question.userId && (
           <button type="button" onClick={() => setReportOpen(true)} aria-label="投稿を通報" className="ml-auto flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#555]">
@@ -248,6 +261,15 @@ export default function QuestionDetailPage() {
         )}
       </div>
 
+      {savedNotice && (
+        <div className="flex items-center justify-between gap-2 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">
+          <span className="flex items-center gap-1"><CheckCircle2 size={16} />編集を保存しました</span>
+          <button type="button" onClick={() => setSavedNotice(false)} aria-label="お知らせを閉じる" className="flex h-7 w-7 items-center justify-center rounded-full">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* 質問本体 */}
       <div className="px-4 py-3">
         <Link href={`/users/${question.userId}`} className="mb-3 flex items-center gap-2">
@@ -260,9 +282,14 @@ export default function QuestionDetailPage() {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-[#3a3a3a]">{question.authorName}</span>
-            <time dateTime={question.createdAt} className="block text-xs text-[#666]">
-              {formatRelativeTime(question.createdAt)}
-            </time>
+            <span className="block text-xs text-[#666]">
+              <time dateTime={question.createdAt}>
+                {formatRelativeTime(question.createdAt)}
+              </time>
+              {question.updatedAt && (
+                <span title={`編集日時: ${new Date(question.updatedAt).toLocaleString("ja-JP")}`}>・編集済み</span>
+              )}
+            </span>
           </span>
         </Link>
         <p className="text-xs text-[var(--color-primary)] font-semibold">{question.subject || "その他"}</p>

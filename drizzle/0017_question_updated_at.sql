@@ -1,0 +1,1 @@
+ALTER TABLE `questions` ADD `updated_at` integer;

@@ -21,6 +21,7 @@ type Question = {
   imageUrl: string | null;
   acceptedCommentId: string | null;
   createdAt: string;
+  updatedAt: string | null;
   authorId: string;
   authorName: string;
   authorAvatarUrl: string | null;
@@ -275,6 +276,7 @@ export default function Home() {
                     {q.subject || "その他"}
                     {" ・ "}
                     <time dateTime={q.createdAt}>{formatRelativeTime(q.createdAt)}</time>
+                    {q.updatedAt && "・編集済み"}
                   </div>
                 </div>
               </Link>

@@ -34,7 +34,13 @@ export async function deleteCloudinaryImage(imageUrl: string | null | undefined)
   if (!imageUrl) return;
   const publicId = getCloudinaryPublicId(imageUrl);
   if (!publicId) return;
-  await cloudinary.uploader.destroy(publicId);
+  // 応答が返らないままリクエスト全体が止まらないよう、10秒で失敗扱いにする
+  await Promise.race([
+    cloudinary.uploader.destroy(publicId),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Cloudinary image deletion timed out")), 10_000)
+    ),
+  ]);
 }
 
 /** 複数画像を順に削除する。重複URLは1回だけ処理する。 */
