@@ -1,7 +1,7 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { notifications, users } from "@/db/schema";
+import { notifications, questions, users } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 
 // 通知一覧を取得
@@ -27,6 +27,8 @@ export async function GET() {
   // 送信者の情報を、1件ずつではなく全ユーザーを1回だけ取得してまとめる
   const allUsers = await db.select().from(users);
   const userMap = new Map(allUsers.map((u) => [u.id, u]));
+  const allQuestions = await db.select({ id: questions.id, title: questions.title }).from(questions);
+  const questionMap = new Map(allQuestions.map((q) => [q.id, q.title]));
 
   const result = myNotifications.map((n) => {
     const fromUser = userMap.get(n.fromUserId);
@@ -34,6 +36,7 @@ export async function GET() {
       id: n.id,
       type: n.type,
       questionId: n.questionId,
+      questionTitle: n.questionId ? questionMap.get(n.questionId) ?? null : null,
       commentId: n.commentId,
       isRead: n.isRead,
       createdAt: n.createdAt,

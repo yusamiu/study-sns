@@ -104,7 +104,7 @@ export default function Home() {
   return (
     <div className="max-w-[480px] mx-auto min-h-screen bg-[var(--background)]">
       {/* ヘッダー */}
-      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-end relative min-h-[60px]">
+      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-end relative min-h-[60px] md:hidden">
         <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-3xl font-bold tracking-tight text-[var(--color-primary)]">StuNs</h1>
         {user ? (
           <div className="flex items-center gap-1 text-sm">
@@ -164,7 +164,8 @@ export default function Home() {
       )}
 
       {/* 科目フィルター */}
-      <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
+      <div className="relative bg-white border-b border-[var(--color-border)]">
+      <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3">
         <button
           onClick={() => {
             setSelectedSubject(null);
@@ -204,8 +205,10 @@ export default function Home() {
           未回答
         </button>
       </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent" />
+      </div>
 
-      <div className="px-4 py-3">
+      <div className="px-4 py-3 md:hidden">
         <label htmlFor="question-search" className="sr-only">質問を検索</label>
         <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3">
           <Search size={18} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
@@ -261,7 +264,7 @@ export default function Home() {
                 href="/search"
                 className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white"
               >
-                ユーザーを探す
+                検索する
               </Link>
             ) : (
               <Link
@@ -322,11 +325,14 @@ export default function Home() {
                   />
                 )}
                 <div className="px-4 pt-2">
-                  {q.acceptedCommentId && (
-                    <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                      <CheckCircle2 size={13} />解決済み
-                    </span>
-                  )}
+                  <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center rounded-full bg-[var(--color-primary-light)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary)]">{q.subject || "その他"}</span>
+                    {q.acceptedCommentId && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                        <CheckCircle2 size={13} />解決済み
+                      </span>
+                    )}
+                  </span>
                   <h2 className="break-words text-sm font-bold text-[#14212e]">{q.title}</h2>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">
                     {q.body}
@@ -354,7 +360,7 @@ export default function Home() {
         <Link
           href="/questions/new"
           aria-label="質問を投稿する"
-          className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] right-[max(16px,calc(50%-224px))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-blue-600/30 transition-transform active:scale-95"
+          className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:hidden right-[max(16px,calc(50%-224px))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-blue-600/30 transition-transform active:scale-95"
         >
           <Plus size={28} strokeWidth={2.5} aria-hidden="true" />
         </Link>

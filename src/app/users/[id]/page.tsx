@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, Flag, MoreHorizontal } from "lucide-react";
+import { Ban, Flag, Link2, MoreHorizontal } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import AdminBadge from "@/components/AdminBadge";
 import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
@@ -53,6 +53,7 @@ export default function UserProfilePage() {
   const [blockInfo, setBlockInfo] = useState<BlockInfo>({ blockedByMe: false, blockedMe: false });
   const [blockError, setBlockError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -146,6 +147,9 @@ export default function UserProfilePage() {
               <>
                 <button type="button" aria-label="メニューを閉じる" className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
                 <div role="menu" className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white shadow-lg">
+                  <button type="button" role="menuitem" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setBlockError("リンクをコピーできませんでした"); } setMenuOpen(false); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-[var(--color-primary-light)]">
+                    <Link2 size={16} />リンクをコピー
+                  </button>
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-[var(--color-primary-light)]">
                     <Flag size={16} />このユーザーを通報
                   </button>
@@ -159,7 +163,7 @@ export default function UserProfilePage() {
         )}
         <Avatar src={targetUser.avatarUrl} name={targetUser.name} className="h-20 w-20" textClassName="text-2xl" />
 
-        <div className="flex-1 flex justify-around text-center">
+        <div className="flex-1 flex justify-around pr-10 text-center">
           <div>
             <div className="font-bold text-lg">{questions.filter((q) => !q.repostedBy).length}</div>
             <div className="text-xs text-[var(--color-text-secondary)]">投稿</div>
@@ -205,6 +209,7 @@ export default function UserProfilePage() {
         )}
         {blockError && <p role="alert" className="mt-2 text-sm text-red-600">{blockError}</p>}
         </div>
+        {copied && <p role="status" className="mt-2 text-sm font-semibold text-emerald-700">リンクをコピーしました</p>}
         {messageError && <p className="mt-2 text-sm text-red-500">{messageError}</p>}
       </div>
 

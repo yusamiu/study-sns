@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, CheckCircle2, ChevronLeft, Flag, Heart, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { Ban, CheckCircle2, ChevronLeft, Flag, Heart, Link2, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import LinkifiedText from "@/components/LinkifiedText";
 import Avatar from "@/components/Avatar";
@@ -67,6 +67,7 @@ export default function QuestionDetailPage() {
   const [commentSortOrder, setCommentSortOrder] = useState<CommentSortOrder>("newest");
   const [savedNotice, setSavedNotice] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const commentInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -234,7 +235,7 @@ export default function QuestionDetailPage() {
         >
           <ChevronLeft size={20} className="text-[var(--color-primary)]" />
         </button>
-        <h1 className="text-sm font-semibold">投稿</h1>
+        <h1 className="text-sm font-semibold">質問</h1>{copied && <span role="status" className="text-xs font-semibold text-emerald-700">リンクをコピーしました</span>}
         {viewerUserId && (
           <div className="relative ml-auto">
             <button
@@ -251,6 +252,9 @@ export default function QuestionDetailPage() {
               <>
                 <button type="button" aria-label="メニューを閉じる" className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
                 <div role="menu" className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white shadow-lg">
+                  <button type="button" role="menuitem" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setError("リンクをコピーできませんでした"); } setMenuOpen(false); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-[var(--color-primary-light)]">
+                    <Link2 size={16} />リンクをコピー
+                  </button>
                   {viewerUserId === question.userId ? (
                     <>
                       <Link href={`/questions/${id}/edit`} role="menuitem" className="flex items-center gap-2 px-4 py-3 text-sm font-semibold hover:bg-[var(--color-primary-light)]">
@@ -304,7 +308,7 @@ export default function QuestionDetailPage() {
         </Link>
         <p className="text-xs text-[var(--color-primary)] font-semibold">{question.subject || "その他"}</p>
         {question.acceptedCommentId && (
-          <span className="inline-flex items-center gap-1 mt-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 mt-2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
             <CheckCircle2 size={14} />解決済み
           </span>
         )}
@@ -342,7 +346,7 @@ export default function QuestionDetailPage() {
           </div>
         )}
         {comments.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">まだコメントはありません</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">まだ回答・コメントはありません。分かることがあれば答えてみましょう。</p>
         ) : (
           sortedComments.map((c) => {
             const likeState = commentLikes[c.id] || { count: 0, likedByMe: false };
@@ -351,7 +355,7 @@ export default function QuestionDetailPage() {
             return (
               <div
                 key={c.id}
-                className={isAccepted ? "mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3" : "mb-3 rounded-xl border border-[var(--color-border)] bg-white p-3"}
+                className={isAccepted ? "mb-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-3 shadow-sm" : "mb-3 rounded-xl border border-[var(--color-border)] bg-white p-3"}
               >
                 <div className="mb-2 flex items-center gap-2">
                   <Link href={`/users/${c.userId}`} aria-label={`${c.authorName}のプロフィール`} className="shrink-0">
@@ -378,7 +382,7 @@ export default function QuestionDetailPage() {
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   {isAccepted ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white">
                       <CheckCircle2 size={14} />ベストアンサー
                     </span>
                   ) : <span />}

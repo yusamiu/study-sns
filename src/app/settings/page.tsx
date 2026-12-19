@@ -7,15 +7,14 @@ import {
   Bell,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Info,
   KeyRound,
   Lock,
-  Search,
   ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
-import UserSearch from "@/components/UserSearch";
 import PasswordInput from "@/components/PasswordInput";
 import AdminBadge from "@/components/AdminBadge";
 import ToggleSwitch from "@/components/ToggleSwitch";
@@ -334,9 +333,10 @@ export default function SettingsPage() {
       </div>
 
       {isAdmin && (
-        <div className="border-b border-[var(--color-border)] px-4 py-4">
-          <Link href="/admin" className="text-sm font-semibold text-[var(--color-primary)]">
+        <div className="border-b border-[var(--color-border)] px-4 py-3">
+          <Link href="/admin" className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 text-sm font-semibold text-[#3a3a3a] hover:bg-[var(--color-primary-light)]">
             管理者ページ
+            <ChevronRight size={18} aria-hidden="true" className="text-[var(--color-text-secondary)]" />
           </Link>
         </div>
       )}
@@ -499,16 +499,6 @@ export default function SettingsPage() {
         </form>
       </SettingsSection>
 
-      <SettingsSection
-        id="search"
-        title="友達を探す"
-        subtitle="名前で検索"
-        icon={Search}
-        open={openSection === "search"}
-        onToggle={() => toggleSection("search")}
-      >
-        <UserSearch />
-      </SettingsSection>
 
       <SettingsSection
         id="about"

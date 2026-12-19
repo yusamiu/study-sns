@@ -11,9 +11,9 @@ export default function RightRail() {
         href="/search"
         className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm text-[var(--color-text-secondary)]"
       >
-        <Search size={18} />ユーザーを探す
+        <Search size={18} />検索
       </Link>
-      <div className="mt-5 rounded-2xl border border-[var(--color-border)] bg-white p-4">
+      <div className="mt-5">
         <Recommendations compact />
       </div>
     </aside>

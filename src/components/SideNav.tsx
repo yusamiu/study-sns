@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Home, MessageCircle, Plus, Search, Settings, User } from "lucide-react";
+import { Bell, Bookmark, Home, MessageCircle, Plus, Search, Settings, User } from "lucide-react";
 
 const ITEMS = [
   { href: "/", icon: Home, label: "ホーム" },
   { href: "/search", icon: Search, label: "検索" },
   { href: "/notifications", icon: Bell, label: "通知", badge: "notifications" as const },
   { href: "/messages", icon: MessageCircle, label: "メッセージ", badge: "messages" as const },
+  { href: "/bookmarks", icon: Bookmark, label: "保存済み" },
   { href: "/profile", icon: User, label: "プロフィール" },
   { href: "/settings", icon: Settings, label: "設定" },
 ];

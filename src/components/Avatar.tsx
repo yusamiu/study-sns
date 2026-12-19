@@ -32,7 +32,7 @@ export default function Avatar({
         <span
           className={`absolute inset-0 flex items-center justify-center font-bold text-[var(--color-primary)] ${textClassName}`}
         >
-          {name ? name[0] : "?"}
+          {name ? [...name][0] : "?"}
         </span>
       )}
     </span>

@@ -40,7 +40,7 @@ export default function ProfileQuestionGrid({
       <div className="border-t border-[var(--color-border)] px-6 py-12 text-center">
         <p className="text-base font-semibold text-[#3a3a3a]">{emptyTitle}</p>
         {emptyDescription && (
-          <p className="mx-auto mt-2 max-w-72 text-sm leading-6 text-[var(--color-text-secondary)]">
+          <p className="mx-auto mt-2 max-w-72 break-keep text-sm leading-6 text-[var(--color-text-secondary)]">
             {emptyDescription}
           </p>
         )}

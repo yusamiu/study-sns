@@ -141,7 +141,8 @@ export default function QuestionForm({
         {/* 科目選択(チップ) */}
         <div>
           <p className="text-sm font-semibold text-[#3a3a3a]">科目 <span className="font-normal text-[var(--color-text-secondary)]">（選ばない場合は「その他」）</span></p>
-          <div className="scrollbar-none flex gap-2 overflow-x-auto mt-2 pb-1">
+          <div className="relative mt-2">
+          <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
             {SUBJECTS.map((s) => (
               <button
                 key={s}
@@ -156,6 +157,8 @@ export default function QuestionForm({
                 {s}
               </button>
             ))}
+          </div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent" />
           </div>
         </div>
 

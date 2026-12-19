@@ -41,7 +41,7 @@ export default function UserSearch({ autoFocus = false, onQueryChange }: { autoF
   return (
     <div>
       <label htmlFor="user-search" className="text-sm font-semibold text-[#3a3a3a]">
-        友達を探す（名前で検索）
+        ユーザーを検索
       </label>
       <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3">
         <Search size={18} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
@@ -51,7 +51,7 @@ export default function UserSearch({ autoFocus = false, onQueryChange }: { autoF
           value={query}
           autoFocus={autoFocus}
           onChange={(event) => handleSearch(event.target.value)}
-          placeholder="名前を入力..."
+          placeholder="名前で検索"
           className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none"
         />
       </div>

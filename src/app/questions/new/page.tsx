@@ -28,8 +28,8 @@ export default function NewQuestionPage() {
 
   return (
     <QuestionForm
-      heading="新規投稿"
-      submitLabel="投稿する"
+      heading="質問する"
+      submitLabel="質問を投稿"
       submittingLabel="投稿中..."
       onSubmit={handleSubmit}
       onCancel={() => router.back()}

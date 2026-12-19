@@ -19,6 +19,7 @@ type Notification = {
   id: string;
   type: "follow" | "follow_request" | "like_question" | "comment" | "like_comment" | "repost";
   questionId: string | null;
+  questionTitle: string | null;
   commentId: string | null;
   isRead: boolean;
   createdAt: string;
@@ -107,6 +108,11 @@ export default function NotificationsPage() {
                   <span className="font-semibold">{n.fromUserName}</span>
                   {TYPE_TEXT[n.type]}
                 </p>
+                {n.questionTitle && (
+                  <span className="mt-0.5 block truncate text-xs text-[var(--color-text-secondary)]">
+                    「{n.questionTitle}」
+                  </span>
+                )}
                 <time dateTime={n.createdAt} className="mt-0.5 block text-xs text-[var(--color-text-secondary)]">
                   {formatRelativeTime(n.createdAt)}
                 </time>

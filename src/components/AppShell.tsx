@@ -12,6 +12,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const isConversation = /^\/messages\/[^/]+$/.test(pathname);
   const isAuth = AUTH_PATHS.includes(pathname);
+  const isLegal = pathname === "/terms" || pathname === "/privacy";
 
   return (
     <div className={isConversation ? "app-shell app-shell--conversation" : "app-shell"}>
@@ -20,7 +21,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className={isConversation ? "app-main app-main--conversation min-w-0 flex-1" : "app-main min-w-0 flex-1"}>
           {children}
         </main>
-        {!isAuth && !isConversation && <RightRail />}
+        {!isAuth && !isConversation && !isLegal && <RightRail />}
       </div>
       {!isConversation && <BottomNav />}
       {!isConversation && !isAuth && <PushNotificationPrompt />}

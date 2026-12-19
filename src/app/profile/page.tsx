@@ -106,7 +106,7 @@ useEffect(() => {
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       {/* 上部バー */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
-        <span className="flex items-center gap-1.5 font-semibold text-sm">{user.name}{user.isAdmin && <AdminBadge />}</span>
+        <span className="font-semibold text-sm">プロフィール</span>
         <Link href="/settings" aria-label="設定">
           <Menu size={22} className="text-[#3a3a3a]" />
         </Link>
@@ -191,7 +191,7 @@ useEffect(() => {
       <ProfileQuestionGrid
         questions={questions}
         emptyTitle="投稿はまだありません"
-        emptyDescription="質問を投稿すると、ここに一覧で表示されます。分からない問題から始めてみましょう。"
+        emptyDescription="質問を投稿すると、ここに表示されます。"
         emptyActionHref="/questions/new"
         emptyActionLabel="最初の質問を投稿する"
       />
