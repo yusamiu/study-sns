@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import type { BatchItem } from "drizzle-orm/batch";
 import { clearSessionCookie, getCurrentUserId } from "@/lib/session";
-import { deleteCloudinaryImages } from "@/lib/cloudinary-images";
+import { deleteCloudinaryImages, getCloudinaryPublicId } from "@/lib/cloudinary-images";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
 import {
@@ -64,7 +64,29 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "ログインしていません" }, { status: 401 });
   }
 
-  const { name, bio, avatarUrl, isPrivate } = await request.json();
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object") {
+    return Response.json({ error: "入力内容を確認してください" }, { status: 400 });
+  }
+  const { name, bio, avatarUrl, isPrivate } = payload as Record<string, unknown>;
+
+  if (name !== undefined && (typeof name !== "string" || !name.trim() || name.trim().length > 50)) {
+    return Response.json({ error: "名前は1〜50文字で入力してください" }, { status: 400 });
+  }
+  if (bio !== undefined && bio !== null && (typeof bio !== "string" || bio.length > 300)) {
+    return Response.json({ error: "自己紹介は300文字までです" }, { status: 400 });
+  }
+  // アバターはアップロードAPIが返すCloudinaryのURLだけを受け付ける
+  if (
+    avatarUrl !== undefined &&
+    avatarUrl !== null &&
+    avatarUrl !== "" &&
+    (typeof avatarUrl !== "string" ||
+      avatarUrl.length > 2048 ||
+      getCloudinaryPublicId(avatarUrl) === null)
+  ) {
+    return Response.json({ error: "画像を選び直してください" }, { status: 400 });
+  }
 
   const { env } = await getCloudflareContext({ async: true });
   const db = getDb(env.DB);
@@ -72,9 +94,9 @@ export async function PATCH(request: Request) {
   await db
     .update(users)
     .set({
-      ...(name !== undefined && { name }),
-      ...(bio !== undefined && { bio }),
-      ...(avatarUrl !== undefined && { avatarUrl }),
+      ...(name !== undefined && { name: (name as string).trim() }),
+      ...(bio !== undefined && { bio: bio as string | null }),
+      ...(avatarUrl !== undefined && { avatarUrl: (avatarUrl as string | null) || null }),
       ...(typeof isPrivate === "boolean" && { isPrivate }),
     })
     .where(eq(users.id, userId));

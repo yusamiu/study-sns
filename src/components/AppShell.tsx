@@ -16,7 +16,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={isConversation ? "app-shell app-shell--conversation" : "app-shell"}>
-      <div className="mx-auto flex w-full max-w-[480px] md:max-w-5xl lg:max-w-6xl">
+      <div className={isConversation ? "mx-auto flex min-h-0 w-full max-w-[480px] flex-1 md:max-w-5xl lg:max-w-6xl" : "mx-auto flex w-full max-w-[480px] md:max-w-5xl lg:max-w-6xl"}>
         {!isAuth && <SideNav />}
         <main className={isConversation ? "app-main app-main--conversation min-w-0 flex-1" : "app-main min-w-0 flex-1"}>
           {children}

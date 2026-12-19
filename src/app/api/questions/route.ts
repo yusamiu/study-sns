@@ -5,6 +5,14 @@ import { questions, users, likes, comments, bookmarks, reposts, follows } from "
 import { randomUUID } from "crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { canViewQuestion, isBlockedBetween } from "@/lib/question-access";
+import {
+  QUESTION_BODY_MAX_LENGTH,
+  QUESTION_TITLE_MAX_LENGTH,
+  QUESTION_VISIBILITIES,
+  SUBJECTS,
+} from "@/lib/question-constants";
+import { getCloudinaryPublicId } from "@/lib/cloudinary-images";
+import { checkRateLimit, rateLimitResponse, recordRateLimitEvent } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const userId = await getCurrentUserId();
@@ -13,33 +21,76 @@ export async function POST(request: Request) {
     return Response.json({ error: "ログインしてください" }, { status: 401 });
   }
 
-  const { title, body, subject, imageUrl, visibility = "public" } = await request.json();
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload !== "object") {
+    return Response.json({ error: "入力内容を確認してください" }, { status: 400 });
+  }
+  const { title, body, subject, imageUrl, visibility = "public" } = payload as Record<string, unknown>;
 
-  if (!title || !body) {
+  // 編集PUTと同じ検証を投稿作成にも適用する
+  if (typeof title !== "string" || !title.trim()) {
+    return Response.json({ error: "タイトルを入力してください" }, { status: 400 });
+  }
+  if (title.trim().length > QUESTION_TITLE_MAX_LENGTH) {
+    return Response.json({ error: `タイトルは${QUESTION_TITLE_MAX_LENGTH}文字までです` }, { status: 400 });
+  }
+  if (typeof body !== "string" || !body.trim()) {
+    return Response.json({ error: "質問内容を入力してください" }, { status: 400 });
+  }
+  if (body.trim().length > QUESTION_BODY_MAX_LENGTH) {
     return Response.json(
-      { error: "タイトルと本文は必須です" },
+      { error: `質問内容は${QUESTION_BODY_MAX_LENGTH.toLocaleString()}文字までです` },
       { status: 400 }
     );
   }
-  if (!["public", "followers", "close_friends"].includes(visibility)) {
+  let nextSubject: string | null;
+  if (subject === undefined || subject === null || subject === "") {
+    nextSubject = null;
+  } else if (typeof subject === "string" && (SUBJECTS as readonly string[]).includes(subject)) {
+    nextSubject = subject;
+  } else {
+    return Response.json({ error: "科目を選び直してください" }, { status: 400 });
+  }
+  if (
+    typeof visibility !== "string" ||
+    !(QUESTION_VISIBILITIES as readonly string[]).includes(visibility)
+  ) {
     return Response.json({ error: "公開範囲を選び直してください" }, { status: 400 });
+  }
+  let nextImageUrl: string | null;
+  if (imageUrl === undefined || imageUrl === null || imageUrl === "") {
+    nextImageUrl = null;
+  } else if (
+    typeof imageUrl === "string" &&
+    imageUrl.length <= 2048 &&
+    getCloudinaryPublicId(imageUrl) !== null
+  ) {
+    nextImageUrl = imageUrl;
+  } else {
+    return Response.json({ error: "画像を選び直してください" }, { status: 400 });
   }
 
   const { env } = await getCloudflareContext({ async: true });
   const db = getDb(env.DB);
 
+  const limit = await checkRateLimit(db, "question_post", userId, 5, 10 * 60);
+  if (!limit.allowed) {
+    return rateLimitResponse(limit.retryAfterSeconds, "投稿が多すぎます。しばらく待ってから試してください");
+  }
+
   const newQuestion = {
     id: randomUUID(),
     userId,
-    title,
-    body,
-    subject: subject || null,
-    imageUrl: imageUrl || null,
-    visibility,
+    title: title.trim(),
+    body: body.trim(),
+    subject: nextSubject,
+    imageUrl: nextImageUrl,
+    visibility: visibility as typeof questions.$inferInsert.visibility,
     createdAt: new Date(),
   };
 
   await db.insert(questions).values(newQuestion);
+  await recordRateLimitEvent(db, "question_post", userId);
 
   return Response.json({
     message: "投稿しました",

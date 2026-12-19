@@ -30,7 +30,9 @@ export default function ChatPage() {
   const [partner, setPartner] = useState<PartnerInfo | null>(null);
   const [inputText, setInputText] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -46,17 +48,30 @@ export default function ChatPage() {
 
   function loadMessages() {
     fetch(`/api/conversations/${conversationId}/messages`)
-      .then((res) => res.json())
-      .then((data: Message[]) => setMessages(data));
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: Message[]) => setMessages(Array.isArray(data) ? data : []))
+      .catch(() => setError("メッセージを読み込めませんでした"));
   }
+
+  // 最新メッセージが見えるよう一番下へスクロール
+  useEffect(() => {
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages]);
 
   async function handleSend() {
     if (!inputText.trim()) return;
-    await fetch(`/api/conversations/${conversationId}/messages`, {
+    setError("");
+    const res = await fetch(`/api/conversations/${conversationId}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: inputText }),
-    });
+    }).catch(() => null);
+    if (!res?.ok) {
+      const data = res ? await res.json().catch(() => null) : null;
+      setError(data?.error ?? "メッセージを送信できませんでした");
+      return;
+    }
     setInputText("");
     loadMessages();
   }
@@ -66,16 +81,27 @@ export default function ChatPage() {
     if (!file) return;
 
     setUploading(true);
+    setError("");
     const formData = new FormData();
     formData.append("file", file);
-    const uploadRes = await fetch("/api/upload", { method: "POST", body: formData });
-    const uploadData = await uploadRes.json();
+    const uploadRes = await fetch("/api/upload", { method: "POST", body: formData }).catch(() => null);
+    const uploadData = uploadRes ? await uploadRes.json().catch(() => null) : null;
+    if (!uploadRes?.ok || !uploadData?.url) {
+      setError(uploadData?.error ?? "画像を送信できませんでした");
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
-    await fetch(`/api/conversations/${conversationId}/messages`, {
+    const res = await fetch(`/api/conversations/${conversationId}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ imageUrl: uploadData.url }),
-    });
+    }).catch(() => null);
+    if (!res?.ok) {
+      const data = res ? await res.json().catch(() => null) : null;
+      setError(data?.error ?? "画像を送信できませんでした");
+    }
 
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -87,7 +113,7 @@ export default function ChatPage() {
 
   
   return (
-    <div className="w-full max-w-[480px] h-full min-h-0 mx-auto bg-white flex flex-col overflow-hidden">
+    <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-[480px] flex-1 flex-col overflow-hidden bg-white">
       {/* ヘッダー(相手の情報) */}
       <div className="relative z-40 shrink-0 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
         <Link href="/messages" aria-label="メッセージ一覧に戻る" className="flex h-9 w-9 shrink-0 items-center justify-center text-[#3a3a3a]">
@@ -101,7 +127,12 @@ export default function ChatPage() {
         )}
       </div>
 
-      <div className="flex-1 min-h-0 px-4 py-3 overflow-y-auto overscroll-contain">
+      <div ref={messagesRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+        {messages.length === 0 && (
+          <p className="mt-10 text-center text-sm text-[var(--color-text-secondary)]">
+            まだメッセージはありません。下の入力欄から最初のメッセージを送れます。
+          </p>
+        )}
         {messages.map((m) => (
           <div
             key={m.id}
@@ -116,12 +147,27 @@ export default function ChatPage() {
             >
               {m.body && <p className="text-sm">{m.body}</p>}
               {m.imageUrl && (
-                <img src={m.imageUrl} alt="" className="max-w-full rounded-lg mt-1" />
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={m.imageUrl}
+                  alt="送信された画像"
+                  className="mt-1 max-h-80 max-w-full rounded-lg object-contain"
+                  onLoad={() => {
+                    const el = messagesRef.current;
+                    if (el) el.scrollTop = el.scrollHeight;
+                  }}
+                />
               )}
             </div>
           </div>
         ))}
       </div>
+
+      {error && (
+        <p role="alert" className="shrink-0 bg-red-50 px-4 py-2 text-center text-sm font-semibold text-red-700">
+          {error}
+        </p>
+      )}
 
       {/* 入力欄(画面下部に固定) */}
       <div className="chat-composer relative z-10 shrink-0 bg-white border-t border-[var(--color-border)] px-3 pt-2 flex items-center gap-2">
@@ -147,7 +193,7 @@ export default function ChatPage() {
           placeholder="メッセージを入力..."
           className="flex-1 border border-[var(--color-border)] rounded-full px-4 py-2 text-sm"
           onKeyDown={(e) => {
-            if (e.key === "Enter") handleSend();
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) handleSend();
           }}
         />
         <button onClick={handleSend} aria-label="メッセージを送信する" className="flex h-10 w-10 shrink-0 items-center justify-center text-[var(--color-primary)]">

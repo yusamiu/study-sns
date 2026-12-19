@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import { asc, eq } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
 import { createNotification } from "@/lib/notifications";
+import { checkRateLimit, rateLimitResponse, recordRateLimitEvent } from "@/lib/rate-limit";
 
 export async function POST(
   request: Request,
@@ -19,10 +20,14 @@ export async function POST(
     return Response.json({ error: "ログインしてください" }, { status: 401 });
   }
 
-  const { body } = await request.json();
+  const payload = await request.json().catch(() => null);
+  const body = payload?.body;
 
-  if (!body) {
+  if (typeof body !== "string" || !body.trim()) {
     return Response.json({ error: "コメント内容は必須です" }, { status: 400 });
+  }
+  if (body.trim().length > 2000) {
+    return Response.json({ error: "コメントは2,000文字までです" }, { status: 400 });
   }
 
   const { env } = await getCloudflareContext({ async: true });
@@ -33,15 +38,21 @@ export async function POST(
     return Response.json({ error: "この質問を見ることはできません" }, { status: 403 });
   }
 
+  const limit = await checkRateLimit(db, "comment_post", userId, 20, 10 * 60);
+  if (!limit.allowed) {
+    return rateLimitResponse(limit.retryAfterSeconds, "コメントが多すぎます。しばらく待ってから試してください");
+  }
+
   const newComment = {
     id: randomUUID(),
     questionId: id,
     userId,
-    body,
+    body: body.trim(),
     createdAt: new Date(),
   };
 
   await db.insert(comments).values(newComment);
+  await recordRateLimitEvent(db, "comment_post", userId);
 
   // 質問の投稿者に通知を送る(自分宛て・通知オフの場合は作らない)
   await createNotification(db, {

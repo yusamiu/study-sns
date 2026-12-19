@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 
 // ユーザーテーブル
 export const users = sqliteTable("users", {
@@ -170,3 +170,12 @@ export const pushSubscriptions = sqliteTable("push_subscriptions", {
   auth: text("auth").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+// レート制限の記録。IPアドレスやメールアドレスは平文で保存せず、
+// SHA-256ハッシュ化したキーだけを残す。古い記録は判定時に掃除する。
+export const rateLimitEvents = sqliteTable("rate_limit_events", {
+  id: text("id").primaryKey(),
+  bucket: text("bucket").notNull(),
+  keyHash: text("key_hash").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+}, (table) => [index("rate_limit_events_bucket_key_created_idx").on(table.bucket, table.keyHash, table.createdAt)]);

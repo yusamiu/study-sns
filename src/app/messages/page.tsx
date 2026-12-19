@@ -13,6 +13,9 @@ type ConversationSummary = {
   partnerName: string;
   partnerAvatarUrl: string | null;
   latestMessageBody: string | null;
+  latestMessageImageUrl: string | null;
+  latestMessageSenderId: string | null;
+  hasLatestMessage: boolean;
   latestMessageAt: string;
   unreadCount: number;
 };
@@ -37,7 +40,7 @@ export default function MessagesPage() {
     return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
   const filteredConversations = conversations.filter((conversation) =>
-    `${conversation.partnerName} ${conversation.latestMessageBody ?? ""}`
+    `${conversation.partnerName} ${conversation.latestMessageBody ?? ""} ${conversation.latestMessageImageUrl ? "画像" : ""}`
       .toLocaleLowerCase()
       .includes(searchTerm.trim().toLocaleLowerCase())
   );
@@ -79,8 +82,20 @@ export default function MessagesPage() {
                   <div className="truncate font-semibold text-sm">{c.partnerName}</div>
                   <time dateTime={c.latestMessageAt} className="shrink-0 text-xs text-[var(--color-text-secondary)]">{formatRelativeTime(c.latestMessageAt)}</time>
                 </div>
-                <div className={`truncate text-sm ${c.unreadCount > 0 ? "font-semibold" : "text-[var(--color-text-secondary)]"}`}>
-                  {c.latestMessageBody ?? "画像を送信しました"}
+                <div className={`flex items-center gap-2 text-sm ${c.unreadCount > 0 ? "font-semibold" : "text-[var(--color-text-secondary)]"}`}>
+                  {c.latestMessageImageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.latestMessageImageUrl} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+                  )}
+                  <span className="truncate">
+                    {!c.hasLatestMessage
+                      ? "まだメッセージはありません"
+                      : c.latestMessageBody
+                        ? c.latestMessageBody
+                        : c.latestMessageImageUrl
+                          ? "画像を送信しました"
+                          : "メッセージを送信しました"}
+                  </span>
                 </div>
               </div>
               {c.unreadCount > 0 && (
