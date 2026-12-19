@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Bookmark, CheckCircle2, Plus, Repeat2, Search, Users } from "lucide-react";
+import { Bell, Bookmark, CheckCircle2, Plus, Repeat2, Search } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
 import ImageViewer from "@/components/ImageViewer";
@@ -108,9 +108,6 @@ export default function Home() {
         <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-3xl font-bold tracking-tight text-[var(--color-primary)]">StuNs</h1>
         {user ? (
           <div className="flex items-center gap-1 text-sm">
-            <Link href="/search" aria-label="ユーザーを検索" className="flex h-9 w-9 items-center justify-center">
-              <Users size={22} className="text-[#3a3a3a]" />
-            </Link>
             <Link href="/bookmarks" aria-label="保存した質問" className="flex h-9 w-9 items-center justify-center">
               <Bookmark size={22} className="text-[#3a3a3a]" />
             </Link>

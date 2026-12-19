@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Home, PlusSquare, MessageCircle, User } from "lucide-react";
+import { Home, Search, PlusSquare, MessageCircle, User } from "lucide-react";
 
 const TABS = [
   { href: "/", icon: Home, label: "ホーム" },
+  { href: "/search", icon: Search, label: "検索" },
   { href: "/questions/new", icon: PlusSquare, label: "質問する" },
   { href: "/messages", icon: MessageCircle, label: "メッセージ" },
   { href: "/profile", icon: User, label: "プロフィール" },
@@ -50,14 +51,14 @@ export default function BottomNav() {
     >
       {TABS.map((tab) => {
         const Icon = tab.icon;
-        const isActive = pathname === tab.href;
+        const isActive = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
         return (
           <Link
             key={tab.href}
             href={tab.href}
             aria-label={tab.label}
             aria-current={isActive ? "page" : undefined}
-            className="flex h-full min-w-16 flex-col items-center justify-center gap-0.5"
+            className="flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5"
           >
             <span className="relative">
               <Icon
