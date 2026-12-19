@@ -1,8 +1,8 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { questions, comments, commentLikes, likes, notifications, bookmarks, users } from "@/db/schema";
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { questions, comments, commentLikes, likes, notifications, bookmarks, reposts, users } from "@/db/schema";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { canViewQuestion } from "@/lib/question-access";
 import { deleteCloudinaryImage, getCloudinaryPublicId } from "@/lib/cloudinary-images";
 import {
@@ -57,11 +57,43 @@ export async function GET(
     .from(users)
     .where(eq(users.id, question.userId));
 
+  // 閲覧数の加算。投稿者本人は数えない。
+  // 連続リロードで際限なく増えないよう、クライアントがセッション内で
+  // 初めて開いたときだけ ?view=1 を付けてくる（詳細画面側で制御）。
+  const shouldCountView =
+    new URL(request.url).searchParams.get("view") === "1" &&
+    viewerUserId !== null &&
+    viewerUserId !== question.userId;
+  let viewCount = question.viewCount;
+  if (shouldCountView) {
+    await db
+      .update(questions)
+      .set({ viewCount: sql`${questions.viewCount} + 1` })
+      .where(eq(questions.id, id));
+    viewCount += 1;
+  }
+
+  const questionLikes = await db
+    .select({ userId: likes.userId })
+    .from(likes)
+    .where(eq(likes.questionId, id));
+  const questionReposts = await db
+    .select({ userId: reposts.userId })
+    .from(reposts)
+    .where(eq(reposts.questionId, id));
+
   return Response.json({
     question: {
       ...question,
+      viewCount,
       authorName: author?.name ?? "不明なユーザー",
       authorAvatarUrl: author?.avatarUrl ?? null,
+      likeCount: questionLikes.length,
+      likedByMe: viewerUserId ? questionLikes.some((l) => l.userId === viewerUserId) : false,
+      commentCount: questionComments.length,
+      repostCount: questionReposts.length,
+      repostedByMe: viewerUserId ? questionReposts.some((r) => r.userId === viewerUserId) : false,
+      bookmarkedByMe: Boolean(saved),
     },
     comments: questionComments.map((comment) => ({ ...comment, isQuestionAuthor: comment.userId === question.userId })),
     viewerUserId,
@@ -265,6 +297,7 @@ export async function DELETE(
     await db.delete(commentLikes).where(inArray(commentLikes.commentId, commentIds));
   }
   await db.delete(likes).where(eq(likes.questionId, id));
+  await db.delete(reposts).where(eq(reposts.questionId, id));
   await db.delete(bookmarks).where(eq(bookmarks.questionId, id));
   await db.delete(comments).where(eq(comments.questionId, id));
   await db.delete(questions).where(eq(questions.id, id));

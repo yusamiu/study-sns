@@ -1,10 +1,10 @@
 import { getCurrentUserId } from "@/lib/session";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
-import { questions, users, likes, comments, bookmarks } from "@/db/schema";
+import { questions, users, likes, comments, bookmarks, reposts, follows } from "@/db/schema";
 import { randomUUID } from "crypto";
-import { desc, eq } from "drizzle-orm";
-import { canViewQuestion } from "@/lib/question-access";
+import { and, desc, eq } from "drizzle-orm";
+import { canViewQuestion, isBlockedBetween } from "@/lib/question-access";
 
 export async function POST(request: Request) {
   const userId = await getCurrentUserId();
@@ -52,9 +52,14 @@ export async function GET(request: Request) {
   const db = getDb(env.DB);
 
   const { searchParams } = new URL(request.url);
-  const userId = searchParams.get("userId");
+  const profileUserId = searchParams.get("userId");
+  // ホームの「フォロー中」タブ。フォロー中ユーザーと自分の投稿・リポストだけに絞る。
+  const followingOnly = searchParams.get("tab") === "following" && !profileUserId;
+  const myUserId = await getCurrentUserId();
 
-  const baseQuery = db
+  // リポスト先の投稿も必要になるため、投稿はまとめて取得し、
+  // 表示可否は canViewQuestion で1件ずつ判定する（既存の方式を踏襲）。
+  const allQuestions = await db
     .select({
       id: questions.id,
       userId: questions.userId,
@@ -66,45 +71,121 @@ export async function GET(request: Request) {
       visibility: questions.visibility,
       createdAt: questions.createdAt,
       updatedAt: questions.updatedAt,
+      viewCount: questions.viewCount,
       authorId: questions.userId,
       authorName: users.name,
       authorAvatarUrl: users.avatarUrl,
     })
     .from(questions)
-    .innerJoin(users, eq(questions.userId, users.id));
-
-  const myUserId = await getCurrentUserId();
-  const allQuestions = userId
-    ? await baseQuery.where(eq(questions.userId, userId)).orderBy(desc(questions.createdAt))
-    : await baseQuery.orderBy(desc(questions.createdAt));
+    .innerJoin(users, eq(questions.userId, users.id))
+    .orderBy(desc(questions.createdAt));
 
   if (allQuestions.length === 0) {
     return Response.json([]);
   }
 
-  // いいね・コメントを、質問1件ずつではなく、まとめて1回ずつ取得する
-  const questionIds = allQuestions.map((q) => q.id);
+  // いいね・コメント・リポストを、質問1件ずつではなく、まとめて1回ずつ取得する
   const allLikes = await db.select().from(likes);
   const allComments = await db.select().from(comments);
+  const allReposts = await db
+    .select({
+      id: reposts.id,
+      userId: reposts.userId,
+      questionId: reposts.questionId,
+      createdAt: reposts.createdAt,
+      reposterName: users.name,
+    })
+    .from(reposts)
+    .innerJoin(users, eq(reposts.userId, users.id))
+    .orderBy(desc(reposts.createdAt));
   const myBookmarks = myUserId
     ? await db.select({ questionId: bookmarks.questionId }).from(bookmarks).where(eq(bookmarks.userId, myUserId))
     : [];
   const bookmarkedQuestionIds = new Set(myBookmarks.map((bookmark) => bookmark.questionId));
 
-  const visibleQuestions = await Promise.all(allQuestions.map(async (q) =>
-    (await canViewQuestion(db, q, myUserId)) ? q : null
-  ));
-  const result = visibleQuestions.filter((q): q is NonNullable<typeof q> => q !== null).map((q) => {
+  const questionById = new Map(allQuestions.map((q) => [q.id, q]));
+  const visibleById = new Map<string, boolean>();
+  await Promise.all(allQuestions.map(async (q) => {
+    visibleById.set(q.id, await canViewQuestion(db, q, myUserId));
+  }));
+
+  function toEntry(
+    q: (typeof allQuestions)[number],
+    repostedBy: { id: string; name: string } | null,
+    repostedAt: Date | null,
+    timelineKey: string
+  ) {
     const questionLikes = allLikes.filter((l) => l.questionId === q.id);
     const questionComments = allComments.filter((c) => c.questionId === q.id);
+    const questionReposts = allReposts.filter((r) => r.questionId === q.id);
     return {
       ...q,
       likeCount: questionLikes.length,
       likedByMe: myUserId ? questionLikes.some((l) => l.userId === myUserId) : false,
       commentCount: questionComments.length,
+      repostCount: questionReposts.length,
+      repostedByMe: myUserId ? questionReposts.some((r) => r.userId === myUserId) : false,
       bookmarkedByMe: myUserId ? bookmarkedQuestionIds.has(q.id) : false,
+      timelineKey,
+      repostedBy,
+      repostedAt,
+      timelineAt: repostedAt ?? q.createdAt,
     };
-  });
+  }
+
+  // タイムラインに流すリポストを決める。
+  // ホーム: 自分とフォロー中ユーザーのリポスト。プロフィール: そのユーザーのリポスト。
+  // 同じ投稿のリポストが複数ある場合は最新の1件だけを表示し、
+  // 元の投稿の表示と重ならないよう、リポスト表示がある投稿は元の表示を出さない。
+  let repostSourceIds: Set<string>;
+  if (profileUserId) {
+    repostSourceIds = new Set([profileUserId]);
+  } else if (myUserId) {
+    const myFollows = await db
+      .select({ followingId: follows.followingId })
+      .from(follows)
+      .where(and(eq(follows.followerId, myUserId), eq(follows.status, "accepted")));
+    repostSourceIds = new Set([myUserId, ...myFollows.map((f) => f.followingId)]);
+  } else {
+    repostSourceIds = new Set();
+  }
+
+  const repostEntries: ReturnType<typeof toEntry>[] = [];
+  const repostedQuestionIds = new Set<string>();
+  for (const repost of allReposts) {
+    if (!repostSourceIds.has(repost.userId)) continue;
+    if (repostedQuestionIds.has(repost.questionId)) continue;
+    const question = questionById.get(repost.questionId);
+    if (!question || !visibleById.get(question.id)) continue;
+    // ブロック関係にあるユーザーのリポストは流さない（自分のリポストは除く）。
+    if (
+      myUserId &&
+      repost.userId !== myUserId &&
+      (await isBlockedBetween(db, myUserId, repost.userId))
+    ) {
+      continue;
+    }
+    repostedQuestionIds.add(repost.questionId);
+    repostEntries.push(
+      toEntry(
+        question,
+        { id: repost.userId, name: repost.reposterName },
+        repost.createdAt,
+        `repost:${repost.id}`
+      )
+    );
+  }
+
+  const originalEntries = allQuestions
+    .filter((q) => visibleById.get(q.id))
+    .filter((q) => (profileUserId ? q.userId === profileUserId : true))
+    .filter((q) => (followingOnly ? repostSourceIds.has(q.userId) : true))
+    .filter((q) => !repostedQuestionIds.has(q.id))
+    .map((q) => toEntry(q, null, null, `question:${q.id}`));
+
+  const result = [...originalEntries, ...repostEntries].sort(
+    (a, b) => new Date(b.timelineAt).getTime() - new Date(a.timelineAt).getTime()
+  );
 
   return Response.json(result);
 }

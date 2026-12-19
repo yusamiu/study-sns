@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col items-center justify-center bg-white px-8 text-center">
       <p className="text-3xl font-bold text-[var(--color-primary)]">StuNs</p>
       <h1 className="mt-6 text-lg font-bold text-[#3a3a3a]">ページが見つかりませんでした</h1>
-      <p className="mt-2 text-sm leading-6 text-[#666]">
+      <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
         お探しのページは削除されたか、URLが間違っている可能性があります。
       </p>
       <Link

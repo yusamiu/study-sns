@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { Globe, ImagePlus, Lock, Users } from "lucide-react";
 import {
   QUESTION_BODY_MAX_LENGTH,
   QUESTION_TITLE_MAX_LENGTH,
@@ -52,6 +52,7 @@ export default function QuestionForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const previewUrl = filePreviewUrl ?? existingImageUrl;
+  const canSubmit = Boolean(title.trim() && body.trim()) && !submitting;
 
   useEffect(() => {
     return () => {
@@ -111,15 +112,15 @@ export default function QuestionForm({
   return (
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       {/* ヘッダー */}
-      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-between">
-        <h1 className="text-lg font-bold">{heading}</h1>
-        <div className="flex items-center gap-4">
+      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-2.5 flex items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-lg font-bold">{heading}</h1>
+        <div className="flex shrink-0 items-center gap-2">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
               disabled={submitting}
-              className="text-sm font-semibold text-[#555] disabled:opacity-50"
+              className="flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
             >
               キャンセル
             </button>
@@ -127,8 +128,9 @@ export default function QuestionForm({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting}
-            className="text-[var(--color-primary)] font-semibold text-sm disabled:opacity-50"
+            disabled={!canSubmit}
+            aria-disabled={!canSubmit}
+            className="flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#c7d7f5] disabled:text-white"
           >
             {submitting ? submittingLabel : submitLabel}
           </button>
@@ -138,7 +140,7 @@ export default function QuestionForm({
       <div className="px-4 py-4 flex flex-col gap-4">
         {/* 科目選択(チップ) */}
         <div>
-          <p className="text-sm font-semibold text-[#3a3a3a]">科目 <span className="font-normal text-[#666]">（選ばない場合は「その他」）</span></p>
+          <p className="text-sm font-semibold text-[#3a3a3a]">科目 <span className="font-normal text-[var(--color-text-secondary)]">（選ばない場合は「その他」）</span></p>
           <div className="scrollbar-none flex gap-2 overflow-x-auto mt-2 pb-1">
             {SUBJECTS.map((s) => (
               <button
@@ -169,7 +171,7 @@ export default function QuestionForm({
             placeholder="例: この問題の解き方が分かりません"
             className="w-full border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm mt-1"
           />
-          <div className="mt-1 flex justify-between text-xs text-[#666]">
+          <div className="mt-1 flex justify-between text-xs text-[var(--color-text-secondary)]">
             {showValidation && !title.trim() ? <span className="text-red-600">タイトルを入力してください</span> : <span>{QUESTION_TITLE_MAX_LENGTH}文字まで</span>}
             <span>{title.length}/{QUESTION_TITLE_MAX_LENGTH}</span>
           </div>
@@ -188,7 +190,7 @@ export default function QuestionForm({
             placeholder="どこが分からないか、詳しく書いてみましょう"
             className="w-full border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm mt-1"
           />
-          <div className="mt-1 flex justify-between text-xs text-[#666]">
+          <div className="mt-1 flex justify-between text-xs text-[var(--color-text-secondary)]">
             {showValidation && !body.trim() ? <span className="text-red-600">質問内容を入力してください</span> : <span>2,000文字まで</span>}
             <span>{body.length}/2,000</span>
           </div>
@@ -196,7 +198,7 @@ export default function QuestionForm({
 
         {/* 画像プレビュー・選択 */}
         <div>
-          <p className="mb-1 text-sm font-semibold text-[#3a3a3a]">画像 <span className="font-normal text-[#666]">（任意）</span></p>
+          <p className="mb-1 text-sm font-semibold text-[#3a3a3a]">画像 <span className="font-normal text-[var(--color-text-secondary)]">（任意）</span></p>
           {previewUrl ? (
             <div className="flex items-center gap-3">
               <button
@@ -255,13 +257,37 @@ export default function QuestionForm({
         </div>
 
         <div>
-          <label htmlFor="question-visibility" className="text-sm font-semibold text-[#3a3a3a]">公開範囲</label>
-          <select id="question-visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as QuestionVisibility)} className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-sm">
-            <option value="public">全体に公開</option>
-            <option value="followers">フォロワー限定</option>
-            <option value="close_friends">親しい友達</option>
-          </select>
-          <p className="mt-1 text-xs text-[#666]">鍵アカウントの場合は、承認したフォロワーだけが投稿を見られます。</p>
+          <p id="question-visibility-label" className="text-sm font-semibold text-[#3a3a3a]">公開範囲</p>
+          <div
+            role="radiogroup"
+            aria-labelledby="question-visibility-label"
+            className="mt-2 grid grid-cols-3 gap-2"
+          >
+            {(
+              [
+                { value: "public", label: "全体に公開", icon: Globe },
+                { value: "followers", label: "フォロワー限定", icon: Users },
+                { value: "close_friends", label: "親しい友達", icon: Lock },
+              ] as const
+            ).map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={visibility === value}
+                onClick={() => setVisibility(value)}
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors ${
+                  visibility === value
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]"
+                    : "border-[var(--color-border)] bg-white text-[#3a3a3a]"
+                }`}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)]">鍵アカウントの場合は、承認したフォロワーだけが投稿を見られます。</p>
         </div>
 
         {error && <p className="text-red-500 text-sm">{error}</p>}

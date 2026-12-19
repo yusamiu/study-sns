@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Bookmark, CheckCircle2, Heart, MessageCircle, Search, Users } from "lucide-react";
+import { Bell, Bookmark, CheckCircle2, Plus, Repeat2, Search, Users } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
-import CommentSheet from "@/components/CommentSheet";
 import ImageViewer from "@/components/ImageViewer";
+import Avatar from "@/components/Avatar";
+import QuestionActionBar, { type QuestionActionState } from "@/components/QuestionActionBar";
 
 type User = {
   id: string;
@@ -28,7 +29,13 @@ type Question = {
   likeCount: number;
   likedByMe: boolean;
   commentCount: number;
+  repostCount: number;
+  repostedByMe: boolean;
+  viewCount: number;
   bookmarkedByMe: boolean;
+  timelineKey: string;
+  repostedBy: { id: string; name: string } | null;
+  repostedAt: string | null;
 };
 
 const SUBJECTS = [
@@ -36,19 +43,18 @@ const SUBJECTS = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const { checking } = useRequireAuth();
   const [user, setUser] = useState<User | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [likingIds, setLikingIds] = useState<Set<string>>(new Set());
-  const [bookmarkingIds, setBookmarkingIds] = useState<Set<string>>(new Set());
-  const [commentTargetId, setCommentTargetId] = useState<string | null>(null);
   const [viewingImageUrl, setViewingImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [unansweredOnly, setUnansweredOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const router = useRouter();
+  const [tab, setTab] = useState<"recommended" | "following">("recommended");
+  const [listLoading, setListLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/me")
@@ -59,71 +65,34 @@ export default function Home() {
       .then((res) => res.json())
       .then((data) => {
         setQuestions(Array.isArray(data) ? data : []);
-      });
+      })
+      .finally(() => setListLoading(false));
     fetch("/api/notifications/unread-count")
       .then((res) => res.json())
       .then((data) => setUnreadCount(data.count));
   }, []);
 
-  async function handleLogout() {
-    await fetch("/api/logout", { method: "POST" });
-    setUser(null);
-    router.refresh();
+  function changeTab(nextTab: "recommended" | "following") {
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    setListLoading(true);
+    fetch(nextTab === "following" ? "/api/questions?tab=following" : "/api/questions")
+      .then((res) => res.json())
+      .then((data) => {
+        setQuestions(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setQuestions([]))
+      .finally(() => setListLoading(false));
   }
 
-  async function handleLike(e: React.MouseEvent, questionId: string) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (likingIds.has(questionId)) return;
-
-    setLikingIds((prev) => new Set(prev).add(questionId));
-    await fetch(`/api/questions/${questionId}/like`, { method: "POST" });
-    const refreshed = await fetch(`/api/questions/${questionId}/like`).then((r) => r.json());
+  function updateQuestionAction(questionId: string, patch: Partial<QuestionActionState>) {
     setQuestions((prev) =>
-      prev.map((q) =>
-        q.id === questionId
-          ? { ...q, likeCount: refreshed.count, likedByMe: refreshed.likedByMe }
-          : q
-      )
+      prev.map((q) => (q.id === questionId ? { ...q, ...patch } : q))
     );
-    setLikingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(questionId);
-      return next;
-    });
-  }
-
-  async function handleBookmark(e: React.MouseEvent, questionId: string) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (bookmarkingIds.has(questionId)) return;
-    const question = questions.find((item) => item.id === questionId);
-    if (!question) return;
-    setBookmarkingIds((previous) => new Set(previous).add(questionId));
-    try {
-      const response = await fetch(`/api/questions/${questionId}/bookmark`, {
-        method: question.bookmarkedByMe ? "DELETE" : "POST",
-      });
-      if (response.ok) {
-        setQuestions((previous) => previous.map((item) =>
-          item.id === questionId ? { ...item, bookmarkedByMe: !question.bookmarkedByMe } : item
-        ));
-      } else {
-        window.alert("ブックマークを変更できませんでした");
-      }
-    } catch {
-      window.alert("通信に失敗しました。もう一度お試しください");
-    } finally {
-      setBookmarkingIds((previous) => {
-        const next = new Set(previous);
-        next.delete(questionId);
-        return next;
-      });
-    }
   }
 
   if (checking || loading) {
-    return <p className="text-center mt-10 text-[#666]">読み込み中...</p>;
+    return <p className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</p>;
   }
 
   const filteredQuestions = questions.filter((q) =>
@@ -135,10 +104,10 @@ export default function Home() {
   return (
     <div className="max-w-[480px] mx-auto min-h-screen bg-[var(--background)]">
       {/* ヘッダー */}
-      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-[var(--color-primary)]">StuNs</h1>
+      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-end relative min-h-[60px]">
+        <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-3xl font-bold tracking-tight text-[var(--color-primary)]">StuNs</h1>
         {user ? (
-          <div className="flex items-center gap-3 text-sm">
+          <div className="flex items-center gap-1 text-sm">
             <Link href="/search" aria-label="ユーザーを検索" className="flex h-9 w-9 items-center justify-center">
               <Users size={22} className="text-[#3a3a3a]" />
             </Link>
@@ -157,18 +126,42 @@ export default function Home() {
                 </span>
               )}
             </Link>
-            <span className="max-w-24 truncate text-[#3a3a3a]">{user.name}</span>
-            <button onClick={handleLogout} className="text-[#666]">
-              ログアウト
-            </button>
           </div>
         ) : (
           <div className="flex gap-3 text-sm">
             <Link href="/login" className="text-[var(--color-primary)] font-semibold">ログイン</Link>
-            <Link href="/register" className="text-[#666]">新規登録</Link>
+            <Link href="/register" className="text-[var(--color-text-secondary)]">新規登録</Link>
           </div>
         )}
       </div>
+
+      {/* おすすめ／フォロー中タブ */}
+      {user && (
+        <div role="tablist" aria-label="タイムラインの切り替え" className="flex bg-white border-b border-[var(--color-border)]">
+          {(
+            [
+              { value: "recommended", label: "おすすめ" },
+              { value: "following", label: "フォロー中" },
+            ] as const
+          ).map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              onClick={() => changeTab(value)}
+              className="relative flex-1 py-3 text-sm"
+            >
+              <span className={tab === value ? "font-bold text-[#14212e]" : "font-medium text-[var(--color-text-secondary)]"}>
+                {label}
+              </span>
+              {tab === value && (
+                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 mx-auto h-1 w-14 rounded-full bg-[var(--color-primary)]" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 科目フィルター */}
       <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3 bg-white border-b border-[var(--color-border)]">
@@ -215,7 +208,7 @@ export default function Home() {
       <div className="px-4 py-3">
         <label htmlFor="question-search" className="sr-only">質問を検索</label>
         <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3">
-          <Search size={18} aria-hidden="true" className="shrink-0 text-[#666]" />
+          <Search size={18} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
           <input
             id="question-search"
             type="search"
@@ -229,18 +222,29 @@ export default function Home() {
 
       {/* 投稿一覧 */}
       <div className="py-3">
-        {filteredQuestions.length === 0 ? (
-          <div className="mt-10 px-4 text-center">
-            <p className="text-[#666]">
+        {listLoading ? (
+          <p className="py-10 text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p>
+        ) : filteredQuestions.length === 0 ? (
+          <div className="mx-4 mt-6 rounded-2xl border border-[var(--color-border)] bg-white px-6 py-10 text-center">
+            <p className="text-base font-semibold text-[#3a3a3a]">
               {searchTerm.trim()
                 ? `「${searchTerm.trim()}」に一致する質問はありません`
                 : unansweredOnly
                   ? "未回答の質問はありません"
                   : selectedSubject
                     ? `${selectedSubject}の質問はまだありません`
-                    : "質問はまだありません"}
+                    : tab === "following"
+                      ? "フォロー中の投稿はまだありません"
+                      : "質問はまだありません"}
             </p>
-            {(searchTerm.trim() || unansweredOnly || selectedSubject) && (
+            <p className="mx-auto mt-2 max-w-72 text-sm leading-6 text-[var(--color-text-secondary)]">
+              {searchTerm.trim() || unansweredOnly || selectedSubject
+                ? "条件を変えると、ほかの質問が見つかるかもしれません。"
+                : tab === "following"
+                  ? "ユーザーをフォローすると、その人の質問やリポストがここに流れてきます。"
+                  : "分からない問題を投稿すると、ほかの学習者から回答が届きます。まずは最初の質問を投稿してみましょう。"}
+            </p>
+            {searchTerm.trim() || unansweredOnly || selectedSubject ? (
               <button
                 type="button"
                 onClick={() => {
@@ -248,31 +252,53 @@ export default function Home() {
                   setUnansweredOnly(false);
                   setSelectedSubject(null);
                 }}
-                className="mt-3 rounded-full border border-[var(--color-primary)] px-4 py-1.5 text-sm font-semibold text-[var(--color-primary)]"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--color-primary)] px-5 text-sm font-semibold text-[var(--color-primary)]"
               >
                 絞り込みを解除する
               </button>
+            ) : tab === "following" ? (
+              <Link
+                href="/search"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white"
+              >
+                ユーザーを探す
+              </Link>
+            ) : (
+              <Link
+                href="/questions/new"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white"
+              >
+                最初の質問を投稿する
+              </Link>
             )}
           </div>
         ) : (
           filteredQuestions.map((q) => (
-            <div key={q.id} className="bg-white border-b border-[var(--color-border)] pb-2 mb-2">
+            <article key={q.timelineKey} className="bg-white border-b border-[var(--color-border)] pb-1 mb-2">
+              {/* リポスト表示 */}
+              {q.repostedBy && (
+                <Link
+                  href={`/users/${q.repostedBy.id}`}
+                  className="flex items-center gap-1.5 px-4 pt-2.5 text-xs font-semibold text-[#536471]"
+                >
+                  <Repeat2 size={14} aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">
+                    {user && q.repostedBy.id === user.id
+                      ? "あなたがリポストしました"
+                      : `${q.repostedBy.name}さんがリポストしました`}
+                  </span>
+                </Link>
+              )}
+
               {/* 投稿者(タップでプロフィールへ) */}
               <Link
                 href={`/users/${q.authorId}`}
-                onClick={(e) => e.stopPropagation()}
                 className="flex items-center gap-2 px-4 py-3"
               >
-                <div className="w-8 h-8 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center text-[var(--color-primary)] font-bold text-sm overflow-hidden shrink-0">
-                  {q.authorAvatarUrl ? (
-                    <img src={q.authorAvatarUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    q.authorName[0]
-                  )}
-                </div>
+                <Avatar src={q.authorAvatarUrl} name={q.authorName} className="h-8 w-8" />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-[#3a3a3a]">{q.authorName}</div>
-                  <div className="text-xs text-[#666]">
+                  <div className="text-xs text-[var(--color-text-secondary)]">
                     {q.subject || "その他"}
                     {" ・ "}
                     <time dateTime={q.createdAt}>{formatRelativeTime(q.createdAt)}</time>
@@ -281,8 +307,8 @@ export default function Home() {
                 </div>
               </Link>
 
-              {/* カード全体(画像除く)タップで詳細へ */}
-              <Link href={`/questions/${q.id}`}>
+              {/* 本文(タップで詳細へ) */}
+              <Link href={`/questions/${q.id}`} className="block">
                 {q.imageUrl && (
                   <img
                     src={q.imageUrl}
@@ -295,41 +321,7 @@ export default function Home() {
                     }}
                   />
                 )}
-
-                {/* アクション行 */}
-                <div className="flex items-center gap-4 px-4 py-2" onClick={(e) => e.preventDefault()}>
-                  <button onClick={(e) => handleLike(e, q.id)} className="flex items-center gap-1" aria-label={q.likedByMe ? "いいねを取り消す" : "いいね"} aria-pressed={q.likedByMe}>
-                    <Heart
-                      size={24}
-                      className="text-[var(--color-primary)]"
-                      fill={q.likedByMe ? "var(--color-primary)" : "none"}
-                    />
-                    <span className="text-sm text-[#3a3a3a]">{q.likeCount}</span>
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setCommentTargetId(q.id);
-                    }}
-                    className="flex items-center gap-1"
-                    aria-label="コメント"
-                  >
-                    <MessageCircle size={22} className="text-[#3a3a3a]" />
-                    <span className="text-sm text-[#3a3a3a]">{q.commentCount}</span>
-                  </button>
-                  <button
-                    onClick={(e) => handleBookmark(e, q.id)}
-                    disabled={bookmarkingIds.has(q.id)}
-                    aria-label={q.bookmarkedByMe ? "ブックマークを解除" : "質問をブックマーク"}
-                    aria-pressed={q.bookmarkedByMe}
-                    className="ml-auto flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <Bookmark size={21} fill={q.bookmarkedByMe ? "currentColor" : "none"} className={q.bookmarkedByMe ? "text-[var(--color-primary)]" : "text-[#3a3a3a]"} />
-                  </button>
-                </div>
-
-                <div className="px-4 pb-1">
+                <div className="px-4 pt-2">
                   {q.acceptedCommentId && (
                     <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                       <CheckCircle2 size={13} />解決済み
@@ -341,16 +333,31 @@ export default function Home() {
                   </p>
                 </div>
               </Link>
-            </div>
+
+              {/* アクションバー */}
+              <div className="px-3">
+                <QuestionActionBar
+                  questionId={q.id}
+                  shareTitle={q.title}
+                  state={q}
+                  onStateChange={(patch) => updateQuestionAction(q.id, patch)}
+                  onCommentClick={() => router.push(`/questions/${q.id}#comment`)}
+                />
+              </div>
+            </article>
           ))
         )}
       </div>
 
-      {commentTargetId && (
-        <CommentSheet
-          questionId={commentTargetId}
-          onClose={() => setCommentTargetId(null)}
-        />
+      {/* 質問投稿ボタン（X風の丸ボタン） */}
+      {user && (
+        <Link
+          href="/questions/new"
+          aria-label="質問を投稿する"
+          className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] right-[max(16px,calc(50%-224px))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-blue-600/30 transition-transform active:scale-95"
+        >
+          <Plus size={28} strokeWidth={2.5} aria-hidden="true" />
+        </Link>
       )}
 
       {viewingImageUrl && (

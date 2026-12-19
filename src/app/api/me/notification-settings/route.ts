@@ -18,12 +18,14 @@ const SETTING_COLUMNS: Record<
   | "notifyLikeQuestion"
   | "notifyComment"
   | "notifyLikeComment"
+  | "notifyRepost"
 > = {
   follow: "notifyFollow",
   follow_request: "notifyFollowRequest",
   like_question: "notifyLikeQuestion",
   comment: "notifyComment",
   like_comment: "notifyLikeComment",
+  repost: "notifyRepost",
 };
 
 async function loadSettings(userId: string): Promise<NotificationSettings | null> {
@@ -36,6 +38,7 @@ async function loadSettings(userId: string): Promise<NotificationSettings | null
       like_question: users.notifyLikeQuestion,
       comment: users.notifyComment,
       like_comment: users.notifyLikeComment,
+      repost: users.notifyRepost,
     })
     .from(users)
     .where(eq(users.id, userId));

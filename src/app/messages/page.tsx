@@ -41,7 +41,7 @@ export default function MessagesPage() {
   }, []);
 
   if (checking || loading) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
   const filteredConversations = conversations.filter((conversation) =>
     `${conversation.partnerName} ${conversation.latestMessageBody ?? ""}`
@@ -59,7 +59,7 @@ export default function MessagesPage() {
       <div className="px-4 py-3">
         <label htmlFor="conversation-search" className="sr-only">会話を検索</label>
         <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] px-3">
-          <Search size={18} aria-hidden="true" className="shrink-0 text-[#666]" />
+          <Search size={18} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
           <input
             id="conversation-search"
             type="search"
@@ -73,7 +73,7 @@ export default function MessagesPage() {
 
       {/* 会話一覧 */}
       {filteredConversations.length === 0 ? (
-        <p className="text-center text-[#666] mt-10">
+        <p className="text-center text-[var(--color-text-secondary)] mt-10">
           {searchTerm.trim() ? "検索に一致する会話はありません" : "まだ会話がありません"}
         </p>
       ) : (
@@ -86,9 +86,9 @@ export default function MessagesPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="truncate font-semibold text-sm">{c.partnerName}</div>
-                  <time dateTime={c.latestMessageAt} className="shrink-0 text-xs text-[#666]">{formatMessageTime(c.latestMessageAt)}</time>
+                  <time dateTime={c.latestMessageAt} className="shrink-0 text-xs text-[var(--color-text-secondary)]">{formatMessageTime(c.latestMessageAt)}</time>
                 </div>
-                <div className="text-sm text-[#666] truncate">
+                <div className="text-sm text-[var(--color-text-secondary)] truncate">
                   {c.latestMessageBody ?? "画像を送信しました"}
                 </div>
               </div>

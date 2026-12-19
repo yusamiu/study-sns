@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X, Heart } from "lucide-react";
 import LinkifiedText from "@/components/LinkifiedText";
+import Avatar from "@/components/Avatar";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
 
 type Comment = {
@@ -92,24 +93,24 @@ export default function CommentSheet({
         <div className="flex-1 overflow-y-auto px-4 py-3">
           {comments.length > 0 && (
             <div role="group" aria-label="コメントの並び順" className="mb-3 flex items-center gap-2">
-              <span className="text-xs text-[#666]">並び順</span>
+              <span className="text-xs text-[var(--color-text-secondary)]">並び順</span>
               <button type="button" onClick={() => setSortOrder("newest")} aria-pressed={sortOrder === "newest"} className={`rounded-full px-3 py-1 text-xs ${sortOrder === "newest" ? "bg-[var(--color-primary)] text-white" : "bg-[#f2f2f2] text-[#3a3a3a]"}`}>新着順</button>
               <button type="button" onClick={() => setSortOrder("likes")} aria-pressed={sortOrder === "likes"} className={`rounded-full px-3 py-1 text-xs ${sortOrder === "likes" ? "bg-[var(--color-primary)] text-white" : "bg-[#f2f2f2] text-[#3a3a3a]"}`}>いいね順</button>
             </div>
           )}
           {comments.length === 0 ? (
-            <p className="text-center text-[#666] text-sm mt-6">まだコメントはありません</p>
+            <p className="text-center text-[var(--color-text-secondary)] text-sm mt-6">まだコメントはありません</p>
           ) : (
             sortedComments.map((c) => (
               <div key={c.id} className="mb-4 text-sm">
                 <div className="mb-2 flex items-center gap-2">
-                  <Link href={`/users/${c.userId}`} aria-label={`${c.authorName}のプロフィール`} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-xs font-bold text-[var(--color-primary)]">
-                    {c.authorAvatarUrl ? <img src={c.authorAvatarUrl} alt="" className="h-full w-full object-cover" /> : c.authorName[0]}
+                  <Link href={`/users/${c.userId}`} aria-label={`${c.authorName}のプロフィール`} className="shrink-0">
+                    <Avatar src={c.authorAvatarUrl} name={c.authorName} className="h-8 w-8" textClassName="text-xs" />
                   </Link>
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <Link href={`/users/${c.userId}`} className="truncate font-semibold text-[#3a3a3a]">{c.authorName}</Link>
                     {c.isQuestionAuthor && <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">質問者</span>}
-                    <time dateTime={c.createdAt} className="ml-auto shrink-0 text-xs text-[#666]">{formatRelativeTime(c.createdAt)}</time>
+                    <time dateTime={c.createdAt} className="ml-auto shrink-0 text-xs text-[var(--color-text-secondary)]">{formatRelativeTime(c.createdAt)}</time>
                   </div>
                 </div>
                 <div className="flex items-start justify-between gap-2">
@@ -121,7 +122,7 @@ export default function CommentSheet({
                     aria-pressed={c.likedByMe}
                   >
                     <Heart size={16} className="text-[var(--color-primary)]" fill={c.likedByMe ? "var(--color-primary)" : "none"} />
-                    <span className="text-xs text-[#666]">{c.likeCount}</span>
+                    <span className="text-xs text-[var(--color-text-secondary)]">{c.likeCount}</span>
                   </button>
                 </div>
               </div>

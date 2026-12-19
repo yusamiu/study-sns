@@ -90,8 +90,8 @@ export default function PasswordResetConfirmPage() {
       <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
         StuNs
       </h1>
-      <p className="mb-8 text-center text-sm text-[#666]">新しいパスワードの設定</p>
-      <Suspense fallback={<p className="text-center text-sm text-[#666]">読み込み中...</p>}>
+      <p className="mb-8 text-center text-sm text-[var(--color-text-secondary)]">新しいパスワードの設定</p>
+      <Suspense fallback={<p className="text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p>}>
         <PasswordResetConfirmForm />
       </Suspense>
       <p className="mt-8 text-center text-sm">

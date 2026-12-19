@@ -59,7 +59,7 @@ export default function BookmarksPage() {
     }
   }
 
-  if (checking || loading) return <p className="mt-10 text-center text-sm text-[#666]">読み込み中...</p>;
+  if (checking || loading) return <p className="mt-10 text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p>;
 
   return (
     <main className="mx-auto min-h-screen max-w-[480px] bg-white">
@@ -69,7 +69,7 @@ export default function BookmarksPage() {
       </header>
       {error && <p role="alert" className="px-4 pt-3 text-sm text-red-600">{error}</p>}
       {questions.length === 0 ? (
-        <p className="mt-10 px-4 text-center text-sm text-[#666]">保存した質問はまだありません</p>
+        <p className="mt-10 px-4 text-center text-sm text-[var(--color-text-secondary)]">保存した質問はまだありません</p>
       ) : (
         <div className="divide-y divide-[var(--color-border)]">
           {questions.map((question) => (
@@ -78,14 +78,14 @@ export default function BookmarksPage() {
                 <p className="text-xs font-semibold text-[var(--color-primary)]">{question.subject || "その他"}</p>
                 <h2 className="mt-1 font-semibold">{question.title}</h2>
                 <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm text-[#3a3a3a]">{question.body}</p>
-                <p className="mt-2 text-xs text-[#666]">{question.authorName}</p>
+                <p className="mt-2 text-xs text-[var(--color-text-secondary)]">{question.authorName}</p>
               </Link>
               <button
                 type="button"
                 onClick={() => removeBookmark(question.id)}
                 disabled={removingId === question.id}
                 aria-label="ブックマークを解除"
-                className="rounded p-2 text-[#555] disabled:opacity-50"
+                className="rounded p-2 text-[var(--color-text-secondary)] disabled:opacity-50"
               >
                 <Trash2 size={18} />
               </button>

@@ -17,8 +17,10 @@ import {
   messages,
   notifications,
   passwordResetTokens,
+  pushSubscriptions,
   questions,
   reports,
+  reposts,
   users,
 } from "@/db/schema";
 import { eq, inArray, or } from "drizzle-orm";
@@ -230,6 +232,14 @@ export async function DELETE(request: Request) {
           : [])
       )
     ),
+    db.delete(reposts).where(
+      or(
+        eq(reposts.userId, userId),
+        ...(ownQuestionIds.length
+          ? [inArray(reposts.questionId, ownQuestionIds)]
+          : [])
+      )
+    ),
     db.delete(comments).where(
       or(
         eq(comments.userId, userId),
@@ -262,6 +272,7 @@ export async function DELETE(request: Request) {
       .where(or(eq(reports.reporterId, userId), eq(reports.reportedUserId, userId))),
     db.delete(loginEvents).where(eq(loginEvents.userId, userId)),
     db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId)),
+    db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId)),
     db.delete(users).where(eq(users.id, userId))
   );
 

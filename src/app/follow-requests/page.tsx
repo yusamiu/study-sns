@@ -42,7 +42,7 @@ export default function FollowRequestsPage() {
   }
 
   if (checking || loading) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   return (
@@ -55,7 +55,7 @@ export default function FollowRequestsPage() {
       </div>
 
       {requests.length === 0 ? (
-        <p className="text-center text-[#666] mt-10 text-sm">届いている申請はありません</p>
+        <p className="text-center text-[var(--color-text-secondary)] mt-10 text-sm">届いている申請はありません</p>
       ) : (
         requests.map((r) => (
           <div key={r.followId} className="flex items-center justify-between gap-2 px-4 py-3">

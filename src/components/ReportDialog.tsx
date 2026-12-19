@@ -81,11 +81,11 @@ export default function ReportDialog({
               </select>
             </div>
             <div>
-              <label htmlFor="report-details" className="text-sm font-semibold">補足 <span className="font-normal text-[#666]">（任意）</span></label>
+              <label htmlFor="report-details" className="text-sm font-semibold">補足 <span className="font-normal text-[var(--color-text-secondary)]">（任意）</span></label>
               <textarea id="report-details" value={details} onChange={(event) => setDetails(event.target.value)} maxLength={500} rows={4} placeholder="状況を具体的に説明してください" className="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
-              <p className="text-right text-xs text-[#666]">{details.length}/500</p>
+              <p className="text-right text-xs text-[var(--color-text-secondary)]">{details.length}/500</p>
             </div>
-            <p className="text-xs text-[#666]">通報内容は管理者のみ確認できます。緊急の危険がある場合は、信頼できる大人にも相談してください。</p>
+            <p className="text-xs text-[var(--color-text-secondary)]">通報内容は管理者のみ確認できます。緊急の危険がある場合は、信頼できる大人にも相談してください。</p>
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <button type="submit" disabled={sending} className="w-full rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{sending ? "送信中..." : "通報を送信"}</button>
           </form>

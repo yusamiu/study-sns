@@ -14,6 +14,7 @@ export const users = sqliteTable("users", {
   notifyLikeQuestion: integer("notify_like_question", { mode: "boolean" }).notNull().default(true),
   notifyComment: integer("notify_comment", { mode: "boolean" }).notNull().default(true),
   notifyLikeComment: integer("notify_like_comment", { mode: "boolean" }).notNull().default(true),
+  notifyRepost: integer("notify_repost", { mode: "boolean" }).notNull().default(true),
   avatarUrl: text("avatar_url"),
   bio: text("bio"),
   // セッション失効用。パスワード変更・再設定のたびに増やし、
@@ -49,6 +50,8 @@ export const questions = sqliteTable("questions", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   // 編集した日時。未編集の投稿はnull。
   updatedAt: integer("updated_at", { mode: "timestamp" }),
+  // 閲覧数。投稿者本人以外の閲覧を数える（詳細画面を開いたとき）。
+  viewCount: integer("view_count").notNull().default(0),
 });
 // コメント・回答テーブル
 export const comments = sqliteTable("comments", {
@@ -112,7 +115,7 @@ export const notifications = sqliteTable("notifications", {
   userId: text("user_id").notNull().references(() => users.id), // 通知を受け取る人
   fromUserId: text("from_user_id").notNull().references(() => users.id), // 通知を発生させた人
   type: text("type", {
-    enum: ["follow", "follow_request", "like_question", "comment", "like_comment"],
+    enum: ["follow", "follow_request", "like_question", "comment", "like_comment", "repost"],
   }).notNull(),
   questionId: text("question_id").references(() => questions.id), // 関連する質問(あれば)
   commentId: text("comment_id").references(() => comments.id), // 関連するコメント(あれば)
@@ -147,3 +150,23 @@ export const bookmarks = sqliteTable("bookmarks", {
   questionId: text("question_id").notNull().references(() => questions.id),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 }, (table) => [uniqueIndex("bookmarks_user_question_unique").on(table.userId, table.questionId)]);
+
+// リポスト。フォロワーのタイムラインに投稿を流す。
+// 1人が同じ投稿を複数回リポストできないようユニーク制約を付ける。
+export const reposts = sqliteTable("reposts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id),
+  questionId: text("question_id").notNull().references(() => questions.id),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+}, (table) => [uniqueIndex("reposts_user_question_unique").on(table.userId, table.questionId)]);
+
+// Web Push（スマホのホーム/ロック画面への通知）の購読先。
+// 1ユーザーが複数端末で購読できる。endpointは端末・ブラウザごとに一意。
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});

@@ -50,9 +50,9 @@ export default function BottomNav() {
             <Icon
               size={21}
               strokeWidth={isActive ? 2.5 : 1.8}
-              color={isActive ? "#000" : "#8e8e8e"}
+              color={isActive ? "#000" : "#5b6b7f"}
             />
-            <span className={`text-[10px] leading-3 ${isActive ? "font-semibold text-black" : "text-[#666]"}`}>
+            <span className={`text-[10px] leading-3 ${isActive ? "font-semibold text-black" : "text-[var(--color-text-secondary)]"}`}>
               {tab.label}
             </span>
           </Link>

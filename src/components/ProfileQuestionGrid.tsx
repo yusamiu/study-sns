@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Repeat2 } from "lucide-react";
 
 export type ProfileQuestion = {
   id: string;
@@ -6,6 +7,8 @@ export type ProfileQuestion = {
   subject: string | null;
   imageUrl: string | null;
   createdAt: string;
+  timelineKey?: string;
+  repostedBy?: { id: string; name: string } | null;
 };
 
 function formatDate(value: string) {
@@ -21,18 +24,53 @@ function formatDate(value: string) {
 /** プロフィールの投稿タイル。科目と投稿日を重ねて表示する。 */
 export default function ProfileQuestionGrid({
   questions,
+  emptyTitle = "投稿はまだありません",
+  emptyDescription,
+  emptyActionHref,
+  emptyActionLabel,
 }: {
   questions: ProfileQuestion[];
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyActionHref?: string;
+  emptyActionLabel?: string;
 }) {
+  if (questions.length === 0) {
+    return (
+      <div className="border-t border-[var(--color-border)] px-6 py-12 text-center">
+        <p className="text-base font-semibold text-[#3a3a3a]">{emptyTitle}</p>
+        {emptyDescription && (
+          <p className="mx-auto mt-2 max-w-72 text-sm leading-6 text-[var(--color-text-secondary)]">
+            {emptyDescription}
+          </p>
+        )}
+        {emptyActionHref && emptyActionLabel && (
+          <Link
+            href={emptyActionHref}
+            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white"
+          >
+            {emptyActionLabel}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-3 gap-[2px] border-t border-[var(--color-border)]">
       {questions.map((question) => (
         <Link
-          key={question.id}
+          key={question.timelineKey ?? question.id}
           href={`/questions/${question.id}`}
           className="relative aspect-square overflow-hidden bg-[var(--color-primary-light)]"
-          aria-label={`${question.title}${question.subject ? `（${question.subject}）` : ""} ${formatDate(question.createdAt)}`}
+          aria-label={`${question.repostedBy ? "リポスト: " : ""}${question.title}${question.subject ? `（${question.subject}）` : ""} ${formatDate(question.createdAt)}`}
         >
+          {question.repostedBy && (
+            <span className="absolute left-1 top-1 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-white">
+              <Repeat2 size={10} aria-hidden="true" />
+              リポスト
+            </span>
+          )}
           {question.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={question.imageUrl} alt="" className="h-full w-full object-cover" />

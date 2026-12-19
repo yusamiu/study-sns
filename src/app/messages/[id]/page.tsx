@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ImageIcon, Send, ChevronLeft } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import Avatar from "@/components/Avatar";
 type Message = {
   id: string;
   senderId: string;
@@ -81,7 +82,7 @@ export default function ChatPage() {
     loadMessages();
   }
   if (checking) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   
@@ -94,13 +95,7 @@ export default function ChatPage() {
         </Link>
         {partner && (
           <Link href={`/users/${partner.partnerId}`} className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center text-sm font-bold text-[var(--color-primary)] overflow-hidden shrink-0">
-              {partner.partnerAvatarUrl ? (
-                <img src={partner.partnerAvatarUrl} alt="" className="w-full h-full object-cover" />
-              ) : (
-                partner.partnerName[0]
-              )}
-            </div>
+            <Avatar src={partner.partnerAvatarUrl} name={partner.partnerName} className="h-9 w-9" />
             <span className="font-semibold text-sm">{partner.partnerName}</span>
           </Link>
         )}

@@ -48,13 +48,13 @@ export default function PasswordInput({
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "パスワードを非表示にする" : "パスワードを表示する"}
           aria-pressed={visible}
-          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#555]"
+          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-secondary)]"
         >
           {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
         </button>
       </div>
       {hint && (
-        <p id={hintId} className="mt-1 text-xs text-[#666]">
+        <p id={hintId} className="mt-1 text-xs text-[var(--color-text-secondary)]">
           {hint}
         </p>
       )}

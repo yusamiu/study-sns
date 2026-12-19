@@ -7,6 +7,7 @@ import { Flag } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import AdminBadge from "@/components/AdminBadge";
 import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
+import Avatar from "@/components/Avatar";
 
 type Question = {
   id: string;
@@ -15,6 +16,8 @@ type Question = {
   subject: string | null;
   imageUrl: string | null;
   createdAt: string;
+  timelineKey: string;
+  repostedBy: { id: string; name: string } | null;
 };
 
 type UserInfo = {
@@ -117,7 +120,7 @@ export default function UserProfilePage() {
   }
 
   if (loading) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
   if (!targetUser) return <p className="mx-auto mt-10 max-w-[480px] px-4 text-center text-sm text-[#3a3a3a]">{blockInfo.blockedMe ? "このユーザーはあなたをブロックしています。" : "プロフィールを表示できません。"}</p>;
 
@@ -126,28 +129,20 @@ export default function UserProfilePage() {
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       {/* ヘッダー */}
       <div className="px-4 py-4 flex items-center gap-6">
-        <div className="w-20 h-20 rounded-full overflow-hidden bg-[var(--color-primary-light)] flex items-center justify-center shrink-0">
-          {targetUser.avatarUrl ? (
-            <img src={targetUser.avatarUrl} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-2xl font-bold text-[var(--color-primary)]">
-              {targetUser.name[0]}
-            </span>
-          )}
-        </div>
+        <Avatar src={targetUser.avatarUrl} name={targetUser.name} className="h-20 w-20" textClassName="text-2xl" />
 
         <div className="flex-1 flex justify-around text-center">
           <div>
-            <div className="font-bold text-lg">{questions.length}</div>
-            <div className="text-xs text-[#666]">投稿</div>
+            <div className="font-bold text-lg">{questions.filter((q) => !q.repostedBy).length}</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">投稿</div>
           </div>
           <div>
             <div className="font-bold text-lg">{followInfo?.followerCount ?? 0}</div>
-            <div className="text-xs text-[#666]">フォロワー</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">フォロワー</div>
           </div>
           <div>
             <div className="font-bold text-lg">{followInfo?.followingCount ?? 0}</div>
-            <div className="text-xs text-[#666]">フォロー中</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">フォロー中</div>
           </div>
         </div>
       </div>
@@ -155,12 +150,12 @@ export default function UserProfilePage() {
       {/* 名前・自己紹介・フォローボタン */}
       <div className="px-4 pb-3">
         <div className="flex items-center gap-1.5 font-semibold text-sm">{targetUser.name}{targetUser.isAdmin && <AdminBadge />}</div>
-        {targetUser.isPrivate && <div className="mt-1 text-xs text-[#666]">🔒 鍵アカウント</div>}
+        {targetUser.isPrivate && <div className="mt-1 text-xs text-[var(--color-text-secondary)]">🔒 鍵アカウント</div>}
         {targetUser.bio && <div className="text-sm text-[#3a3a3a] mt-1">{targetUser.bio}</div>}
 
         <div className="mt-3 flex flex-col gap-2">
         {blockInfo.blockedByMe ? (
-          <p className="rounded bg-[#f5f5f5] px-3 py-2 text-center text-sm text-[#555]">ブロック中です。このユーザーの投稿とメッセージは表示されません。</p>
+          <p className="rounded bg-[#f5f5f5] px-3 py-2 text-center text-sm text-[var(--color-text-secondary)]">ブロック中です。このユーザーの投稿とメッセージは表示されません。</p>
         ) : (
           <>
             <button
@@ -191,7 +186,7 @@ export default function UserProfilePage() {
       </div>
 
       {!blockInfo.blockedByMe && targetUser.isPrivate && followInfo?.status !== "accepted" && (
-        <p className="border-t border-[var(--color-border)] px-4 py-5 text-center text-sm text-[#666]">
+        <p className="border-t border-[var(--color-border)] px-4 py-5 text-center text-sm text-[var(--color-text-secondary)]">
           承認されたフォロワーだけがこのアカウントの投稿を見られます。
         </p>
       )}

@@ -9,7 +9,7 @@ export default function SearchPage() {
   const { checking } = useRequireAuth();
 
   if (checking) {
-    return <div className="mt-10 text-center text-[#666]">読み込み中...</div>;
+    return <div className="mt-10 text-center text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   return (

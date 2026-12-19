@@ -42,7 +42,7 @@ export default function RegisterPage() {
   }
 
   if (checking) {
-    return <p className="mt-10 text-center text-[#666]">読み込み中...</p>;
+    return <p className="mt-10 text-center text-[var(--color-text-secondary)]">読み込み中...</p>;
   }
 
   return (
@@ -50,7 +50,7 @@ export default function RegisterPage() {
       <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
         StuNs
       </h1>
-      <p className="mb-8 text-center text-sm text-[#666]">学習SNSのアカウントを作成</p>
+      <p className="mb-8 text-center text-sm text-[var(--color-text-secondary)]">学習SNSのアカウントを作成</p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div>
@@ -119,13 +119,13 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      <p className="mt-3 text-center text-xs text-[#666]">
+      <p className="mt-3 text-center text-xs text-[var(--color-text-secondary)]">
         安全管理のため、ログイン日時を記録します。管理者のみが確認できます。
       </p>
 
       <div className="flex items-center gap-3 my-6">
         <div className="flex-1 h-px bg-[var(--color-border)]" />
-        <span className="text-xs text-[#666]">または</span>
+        <span className="text-xs text-[var(--color-text-secondary)]">または</span>
         <div className="flex-1 h-px bg-[var(--color-border)]" />
       </div>
 

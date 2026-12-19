@@ -1,11 +1,13 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, Bookmark, CheckCircle2, ChevronLeft, Flag, Heart, Pencil, Trash2, X } from "lucide-react";
+import { Ban, CheckCircle2, ChevronLeft, Flag, Heart, Pencil, Trash2, X } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import LinkifiedText from "@/components/LinkifiedText";
+import Avatar from "@/components/Avatar";
+import QuestionActionBar, { type QuestionActionState } from "@/components/QuestionActionBar";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
 
 type Question = {
@@ -21,6 +23,12 @@ type Question = {
   authorAvatarUrl: string | null;
   acceptedCommentId: string | null;
   bookmarkedByMe: boolean;
+  likeCount: number;
+  likedByMe: boolean;
+  commentCount: number;
+  repostCount: number;
+  repostedByMe: boolean;
+  viewCount: number;
 };
 
 type Comment = {
@@ -50,33 +58,21 @@ export default function QuestionDetailPage() {
   const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [newComment, setNewComment] = useState("");
   const [error, setError] = useState("");
-  const [likeCount, setLikeCount] = useState(0);
-  const [likedByMe, setLikedByMe] = useState(false);
-  const [likeLoading, setLikeLoading] = useState(false);
   const [commentLikes, setCommentLikes] = useState<Record<string, CommentLikeState>>({});
   const [commentLikeLoading, setCommentLikeLoading] = useState<Record<string, boolean>>({});
   const [acceptingAnswer, setAcceptingAnswer] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [blockingAuthor, setBlockingAuthor] = useState(false);
-  const [bookmarking, setBookmarking] = useState(false);
   const [commentSortOrder, setCommentSortOrder] = useState<CommentSortOrder>("newest");
   const [savedNotice, setSavedNotice] = useState(false);
+  const commentInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("edited") !== "1") return;
     const timer = setTimeout(() => setSavedNotice(true), 0);
     return () => clearTimeout(timer);
   }, []);
-
-  function loadQuestionLike() {
-    fetch(`/api/questions/${id}/like`)
-      .then((res) => res.json())
-      .then((data) => {
-        setLikeCount(data.count);
-        setLikedByMe(data.likedByMe);
-      });
-  }
 
   function loadCommentLike(commentId: string) {
     fetch(`/api/comments/${commentId}/like`)
@@ -87,48 +83,47 @@ export default function QuestionDetailPage() {
   }
 
   function loadData() {
-    fetch(`/api/questions/${id}`)
+    // 閲覧数はセッション内で初めて開いたときだけ数える（リロード連打対策）。
+    let viewParam = "";
+    try {
+      const viewedKey = `stuns-viewed:${id}`;
+      if (!window.sessionStorage.getItem(viewedKey)) {
+        window.sessionStorage.setItem(viewedKey, "1");
+        viewParam = "?view=1";
+      }
+    } catch {
+      // sessionStorageが使えない環境では閲覧数を数えない。
+    }
+    fetch(`/api/questions/${id}${viewParam}`)
       .then((res) => res.json())
       .then((data) => {
+        if (!data.question) return;
         setQuestion({ ...data.question, bookmarkedByMe: Boolean(data.bookmarkedByMe) });
         setComments(data.comments);
         setViewerUserId(data.viewerUserId ?? null);
         data.comments.forEach((c: Comment) => loadCommentLike(c.id));
       });
-    loadQuestionLike();
+  }
+
+  function focusCommentInput() {
+    commentInputRef.current?.focus({ preventScroll: true });
+  }
+
+  function updateQuestionAction(patch: Partial<QuestionActionState>) {
+    setQuestion((current) => (current ? { ...current, ...patch } : current));
   }
 
   useEffect(() => {
     loadData();
   }, [id]);
 
-  async function handleLike() {
-    if (likeLoading) return;
-    setLikeLoading(true);
-    await fetch(`/api/questions/${id}/like`, { method: "POST" });
-    await loadQuestionLike();
-    setLikeLoading(false);
-  }
-
-  async function handleBookmark() {
-    if (!question || bookmarking) return;
-    setBookmarking(true);
-    try {
-      const response = await fetch(`/api/questions/${id}/bookmark`, {
-        method: question.bookmarkedByMe ? "DELETE" : "POST",
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        setError(result.error ?? "ブックマークを変更できませんでした");
-        return;
-      }
-      setQuestion((current) => current ? { ...current, bookmarkedByMe: result.bookmarkedByMe } : current);
-    } catch {
-      setError("通信に失敗しました。もう一度お試しください");
-    } finally {
-      setBookmarking(false);
-    }
-  }
+  useEffect(() => {
+    if (!question || window.location.hash !== "#comment") return;
+    const timer = setTimeout(() => focusCommentInput(), 100);
+    return () => clearTimeout(timer);
+    // questionが読み込まれた直後だけ実行する
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question?.id]);
 
   async function handleCommentLike(commentId: string) {
     if (commentLikeLoading[commentId]) return;
@@ -217,7 +212,7 @@ export default function QuestionDetailPage() {
   }
 
   if (!question) {
-    return <p className="text-center mt-10 text-[#666]">読み込み中...</p>;
+    return <p className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</p>;
   }
 
   const sortedComments = [...comments].sort((a, b) => {
@@ -228,7 +223,7 @@ export default function QuestionDetailPage() {
   });
 
   return (
-    <div className="max-w-[480px] mx-auto min-h-screen bg-white">
+    <div className="max-w-[480px] mx-auto min-h-screen bg-white pb-20">
       {/* ヘッダー */}
       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-2 py-2 flex items-center gap-2">
         <button
@@ -241,16 +236,16 @@ export default function QuestionDetailPage() {
         <h1 className="text-sm font-semibold">投稿</h1>
         {viewerUserId === question.userId && (
           <div className="ml-auto flex items-center">
-            <Link href={`/questions/${id}/edit`} aria-label="投稿を編集" className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--color-primary)]">
-              <Pencil size={16} />編集
+            <Link href={`/questions/${id}/edit`} aria-label="投稿を編集" className="flex min-h-9 items-center gap-1 rounded-full border border-[var(--color-border)] px-3 text-sm font-semibold text-[#3a3a3a]">
+              <Pencil size={15} />編集
             </Link>
-            <button type="button" onClick={handleDelete} disabled={deleting} aria-label="投稿を削除" className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-600 disabled:opacity-50">
-              <Trash2 size={17} />{deleting ? "削除中..." : "削除"}
+            <button type="button" onClick={handleDelete} disabled={deleting} aria-label="投稿を削除" className="ml-1 flex min-h-9 items-center gap-1 rounded-full px-2 text-sm text-[var(--color-text-secondary)] disabled:opacity-50">
+              <Trash2 size={15} />{deleting ? "削除中..." : "削除"}
             </button>
           </div>
         )}
         {viewerUserId && viewerUserId !== question.userId && (
-          <button type="button" onClick={() => setReportOpen(true)} aria-label="投稿を通報" className="ml-auto flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#555]">
+          <button type="button" onClick={() => setReportOpen(true)} aria-label="投稿を通報" className="ml-auto flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--color-text-secondary)]">
             <Flag size={16} />通報
           </button>
         )}
@@ -273,16 +268,10 @@ export default function QuestionDetailPage() {
       {/* 質問本体 */}
       <div className="px-4 py-3">
         <Link href={`/users/${question.userId}`} className="mb-3 flex items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-sm font-bold text-[var(--color-primary)]">
-            {question.authorAvatarUrl ? (
-              <img src={question.authorAvatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              question.authorName[0]
-            )}
-          </span>
+          <Avatar src={question.authorAvatarUrl} name={question.authorName} className="h-9 w-9" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-[#3a3a3a]">{question.authorName}</span>
-            <span className="block text-xs text-[#666]">
+            <span className="block text-xs text-[var(--color-text-secondary)]">
               <time dateTime={question.createdAt}>
                 {formatRelativeTime(question.createdAt)}
               </time>
@@ -308,27 +297,14 @@ export default function QuestionDetailPage() {
       <div className="px-4 py-3">
         <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#3a3a3a]">{question.body}</p>
 
-        <div className="mt-3 flex items-center gap-5">
-          <button
-            onClick={handleLike}
-            disabled={likeLoading}
-            className="flex items-center gap-2"
-            aria-label={likedByMe ? "いいねを取り消す" : "いいね"}
-            aria-pressed={likedByMe}
-          >
-            <Heart
-              size={26}
-              className="text-[var(--color-primary)]"
-              fill={likedByMe ? "var(--color-primary)" : "none"}
-            />
-            <span className="text-sm text-[#3a3a3a]">{likeCount}件のいいね</span>
-          </button>
-          {viewerUserId && (
-            <button type="button" onClick={handleBookmark} disabled={bookmarking} aria-label={question.bookmarkedByMe ? "ブックマークを解除" : "質問をブックマーク"} aria-pressed={question.bookmarkedByMe} className="flex items-center gap-1 text-sm text-[#3a3a3a] disabled:opacity-50">
-              <Bookmark size={22} fill={question.bookmarkedByMe ? "currentColor" : "none"} className={question.bookmarkedByMe ? "text-[var(--color-primary)]" : "text-[#3a3a3a]"} />
-              {question.bookmarkedByMe ? "保存済み" : "保存"}
-            </button>
-          )}
+        <div className="mt-2 border-t border-[var(--color-border)] pt-1">
+          <QuestionActionBar
+            questionId={question.id}
+            shareTitle={question.title}
+            state={question}
+            onStateChange={updateQuestionAction}
+            onCommentClick={focusCommentInput}
+          />
         </div>
       </div>
 
@@ -339,13 +315,13 @@ export default function QuestionDetailPage() {
         <h3 className="text-sm font-semibold mb-3">回答・コメント({comments.length})</h3>
         {comments.length > 0 && (
           <div role="group" aria-label="コメントの並び順" className="mb-3 flex items-center gap-2">
-            <span className="text-xs text-[#666]">並び順</span>
+            <span className="text-xs text-[var(--color-text-secondary)]">並び順</span>
             <button type="button" onClick={() => setCommentSortOrder("newest")} aria-pressed={commentSortOrder === "newest"} className={`rounded-full px-3 py-1 text-xs ${commentSortOrder === "newest" ? "bg-[var(--color-primary)] text-white" : "bg-[#f2f2f2] text-[#3a3a3a]"}`}>新着順</button>
             <button type="button" onClick={() => setCommentSortOrder("likes")} aria-pressed={commentSortOrder === "likes"} className={`rounded-full px-3 py-1 text-xs ${commentSortOrder === "likes" ? "bg-[var(--color-primary)] text-white" : "bg-[#f2f2f2] text-[#3a3a3a]"}`}>いいね順</button>
           </div>
         )}
         {comments.length === 0 ? (
-          <p className="text-sm text-[#666]">まだコメントはありません</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">まだコメントはありません</p>
         ) : (
           sortedComments.map((c) => {
             const likeState = commentLikes[c.id] || { count: 0, likedByMe: false };
@@ -357,13 +333,13 @@ export default function QuestionDetailPage() {
                 className={isAccepted ? "mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3" : "mb-3 rounded-xl border border-[var(--color-border)] bg-white p-3"}
               >
                 <div className="mb-2 flex items-center gap-2">
-                  <Link href={`/users/${c.userId}`} aria-label={`${c.authorName}のプロフィール`} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-xs font-bold text-[var(--color-primary)]">
-                    {c.authorAvatarUrl ? <img src={c.authorAvatarUrl} alt="" className="h-full w-full object-cover" /> : c.authorName[0]}
+                  <Link href={`/users/${c.userId}`} aria-label={`${c.authorName}のプロフィール`} className="shrink-0">
+                    <Avatar src={c.authorAvatarUrl} name={c.authorName} className="h-8 w-8" textClassName="text-xs" />
                   </Link>
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <Link href={`/users/${c.userId}`} className="truncate text-sm font-semibold text-[#3a3a3a]">{c.authorName}</Link>
                     {c.isQuestionAuthor && <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">質問者</span>}
-                    <time dateTime={c.createdAt} className="ml-auto shrink-0 text-xs text-[#666]">{formatRelativeTime(c.createdAt)}</time>
+                    <time dateTime={c.createdAt} className="ml-auto shrink-0 text-xs text-[var(--color-text-secondary)]">{formatRelativeTime(c.createdAt)}</time>
                   </div>
                 </div>
                 <div className="flex items-start justify-between gap-2 text-sm">
@@ -376,7 +352,7 @@ export default function QuestionDetailPage() {
                     aria-pressed={likeState.likedByMe}
                   >
                     <Heart size={16} className="text-[var(--color-primary)]" fill={likeState.likedByMe ? "var(--color-primary)" : "none"} />
-                    <span className="text-xs text-[#666]">{likeState.count}</span>
+                    <span className="text-xs text-[var(--color-text-secondary)]">{likeState.count}</span>
                   </button>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
@@ -402,23 +378,29 @@ export default function QuestionDetailPage() {
         )}
       </div>
 
-      {/* コメント入力欄(下部固定) */}
+      {/* コメント入力欄(下部ナビの上に固定) */}
       <form
         onSubmit={handleCommentSubmit}
-        className="sticky bottom-14 bg-white border-t border-[var(--color-border)] px-3 py-2"
+        className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-full max-w-[480px] border-t border-[var(--color-border)] bg-white px-3 py-2"
       >
         <div className="flex items-center gap-2">
           <input
+            ref={commentInputRef}
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
             placeholder="回答・コメントを書く"
-            className="flex-1 border border-[var(--color-border)] rounded-full px-4 py-2 text-sm"
+            aria-label="回答・コメントを書く"
+            className="min-w-0 flex-1 rounded-full border border-[var(--color-border)] bg-[var(--color-primary-light)] px-4 py-2.5 text-sm outline-none focus:border-[var(--color-primary)] focus:bg-white"
           />
-          <button type="submit" className="text-[var(--color-primary)] font-semibold text-sm shrink-0">
+          <button
+            type="submit"
+            disabled={!newComment.trim()}
+            className="flex min-h-10 shrink-0 items-center rounded-full bg-[var(--color-primary)] px-4 text-sm font-semibold text-white disabled:bg-[#c7d7f5]"
+          >
             送信
           </button>
         </div>
-        {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+        {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       </form>
       {reportOpen && <ReportDialog reportedUserId={question.userId} questionId={question.id} targetLabel="この投稿" onClose={() => setReportOpen(false)} />}
     </div>

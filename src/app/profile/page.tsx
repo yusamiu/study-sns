@@ -6,6 +6,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { Menu } from "lucide-react";
 import AdminBadge from "@/components/AdminBadge";
 import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
+import Avatar from "@/components/Avatar";
 
 type Question = {
   id: string;
@@ -14,6 +15,8 @@ type Question = {
   subject: string | null;
   imageUrl: string | null;
   createdAt: string;
+  timelineKey: string;
+  repostedBy: { id: string; name: string } | null;
 };
 
 type FollowSummary = {
@@ -96,7 +99,7 @@ useEffect(() => {
   }
 
   if (checking || !user) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   return (
@@ -112,15 +115,7 @@ useEffect(() => {
       {/* ヘッダー */}
       <div className="px-4 py-4 flex items-center gap-6">
         <label className="relative shrink-0 cursor-pointer">
-          <div className="w-20 h-20 rounded-full overflow-hidden bg-[var(--color-primary-light)] flex items-center justify-center">
-            {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-2xl font-bold text-[var(--color-primary)]">
-                {user.name[0]}
-              </span>
-            )}
-          </div>
+          <Avatar src={user.avatarUrl} name={user.name} className="h-20 w-20" textClassName="text-2xl" />
           <input
             type="file"
             accept="image/*"
@@ -133,16 +128,16 @@ useEffect(() => {
 
         <div className="flex-1 flex justify-around text-center">
           <div>
-            <div className="font-bold text-lg">{questions.length}</div>
-            <div className="text-xs text-[#666]">投稿</div>
+            <div className="font-bold text-lg">{questions.filter((q) => !q.repostedBy).length}</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">投稿</div>
           </div>
           <Link href="/profile/followers" className="block">
             <div className="font-bold text-lg">{followSummary.followerCount}</div>
-            <div className="text-xs text-[#666]">フォロワー</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">フォロワー</div>
           </Link>
           <Link href="/profile/following" className="block">
             <div className="font-bold text-lg">{followSummary.followingCount}</div>
-            <div className="text-xs text-[#666]">フォロー中</div>
+            <div className="text-xs text-[var(--color-text-secondary)]">フォロー中</div>
           </Link>
         </div>
       </div>
@@ -193,7 +188,13 @@ useEffect(() => {
       </div>
 
       {/* 3列グリッド（科目・投稿日つき） */}
-      <ProfileQuestionGrid questions={questions} />
+      <ProfileQuestionGrid
+        questions={questions}
+        emptyTitle="投稿はまだありません"
+        emptyDescription="質問を投稿すると、ここに一覧で表示されます。分からない問題から始めてみましょう。"
+        emptyActionHref="/questions/new"
+        emptyActionLabel="最初の質問を投稿する"
+      />
     </div>
   );
 }

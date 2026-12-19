@@ -6,6 +6,14 @@
   --color-primary: #2563eb;
   --color-primary-light: #eff6ff;
   --color-border: #dbe3ea;
+  /* 日付・説明などの補助文字。薄い灰色だと屋外で読みにくいため濃いめに */
+  --color-text-secondary: #46536a;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #5b6b7f;
+  opacity: 1;
 }
 
 @theme inline {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, UserRound, UserRoundCheck } from "lucide-react";
+import Avatar from "@/components/Avatar";
 
 type Relation = {
   id: string;
@@ -58,17 +59,15 @@ export default function FollowList({ kind }: { kind: "followers" | "following" }
         <h1 className="text-lg font-bold">{kind === "followers" ? "フォロワー" : "フォロー中"}</h1>
       </header>
       <nav className="grid grid-cols-2 border-b border-[var(--color-border)] text-center text-sm">
-        <Link href="/profile/followers" className={`py-3 ${kind === "followers" ? "border-b-2 border-[var(--color-primary)] font-semibold" : "text-[#666]"}`}>フォロワー</Link>
-        <Link href="/profile/following" className={`py-3 ${kind === "following" ? "border-b-2 border-[var(--color-primary)] font-semibold" : "text-[#666]"}`}>フォロー中</Link>
+        <Link href="/profile/followers" className={`py-3 ${kind === "followers" ? "border-b-2 border-[var(--color-primary)] font-semibold" : "text-[var(--color-text-secondary)]"}`}>フォロワー</Link>
+        <Link href="/profile/following" className={`py-3 ${kind === "following" ? "border-b-2 border-[var(--color-primary)] font-semibold" : "text-[var(--color-text-secondary)]"}`}>フォロー中</Link>
       </nav>
       <div className="px-4">
         {error && <p className="py-3 text-sm text-red-500">{error}</p>}
-        {loading ? <p className="py-8 text-center text-sm text-[#666]">読み込み中...</p> : people.length === 0 ? <p className="py-8 text-center text-sm text-[#666]">まだユーザーがいません</p> : people.map((person) => (
+        {loading ? <p className="py-8 text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p> : people.length === 0 ? <p className="py-8 text-center text-sm text-[var(--color-text-secondary)]">まだユーザーがいません</p> : people.map((person) => (
           <div key={person.id} className="flex items-center gap-2 border-b border-[var(--color-border)] py-3">
             <Link href={`/users/${person.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary-light)] text-sm font-bold text-[var(--color-primary)]">
-                {person.avatarUrl ? <img src={person.avatarUrl} alt="" className="h-full w-full object-cover" /> : person.name[0]}
-              </div>
+              <Avatar src={person.avatarUrl} name={person.name} className="h-11 w-11" />
               <span className="truncate text-sm font-semibold">{person.name}</span>
             </Link>
             {person.myFollowStatus === "accepted" ? (
@@ -76,14 +75,14 @@ export default function FollowList({ kind }: { kind: "followers" | "following" }
                 {person.isCloseFriend ? <UserRoundCheck size={19} /> : <UserRound size={19} />}
               </button>
             ) : person.myFollowStatus === "pending" ? (
-              <span className="text-xs text-[#666]">申請中</span>
+              <span className="text-xs text-[var(--color-text-secondary)]">申請中</span>
             ) : kind === "followers" ? (
               <button type="button" onClick={() => followBack(person.id)} className="rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs font-semibold">フォローする</button>
             ) : null}
           </div>
         ))}
       </div>
-      <p className="px-4 py-3 text-xs text-[#666]">緑の人型ボタンから親しい友達に追加・解除できます。フォローを承認されたユーザーにボタンが表示されます。</p>
+      <p className="px-4 py-3 text-xs text-[var(--color-text-secondary)]">緑の人型ボタンから親しい友達に追加・解除できます。フォローを承認されたユーザーにボタンが表示されます。</p>
     </main>
   );
 }

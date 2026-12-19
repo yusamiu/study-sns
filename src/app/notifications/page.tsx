@@ -4,10 +4,20 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
+import Avatar from "@/components/Avatar";
+import {
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Repeat2,
+  UserPlus,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 
 type Notification = {
   id: string;
-  type: "follow" | "follow_request" | "like_question" | "comment" | "like_comment";
+  type: "follow" | "follow_request" | "like_question" | "comment" | "like_comment" | "repost";
   questionId: string | null;
   commentId: string | null;
   isRead: boolean;
@@ -17,12 +27,22 @@ type Notification = {
   fromUserAvatarUrl: string | null;
 };
 
+const TYPE_ICON: Record<Notification["type"], { icon: LucideIcon; className: string }> = {
+  follow: { icon: UserRound, className: "bg-blue-100 text-blue-700" },
+  follow_request: { icon: UserPlus, className: "bg-violet-100 text-violet-700" },
+  like_question: { icon: Heart, className: "bg-pink-100 text-pink-600" },
+  comment: { icon: MessageCircle, className: "bg-sky-100 text-sky-700" },
+  like_comment: { icon: Heart, className: "bg-pink-100 text-pink-600" },
+  repost: { icon: Repeat2, className: "bg-emerald-100 text-emerald-700" },
+};
+
 const TYPE_TEXT: Record<Notification["type"], string> = {
   follow: "があなたをフォローしました",
   follow_request: "からフォローリクエストが届いています",
   like_question: "があなたの質問にいいねしました",
   comment: "があなたの質問にコメントしました",
   like_comment: "があなたのコメントにいいねしました",
+  repost: "があなたの質問をリポストしました",
 };
 
 export default function NotificationsPage() {
@@ -42,7 +62,7 @@ export default function NotificationsPage() {
   }, []);
 
   if (checking || loading) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   function linkFor(n: Notification) {
@@ -59,7 +79,7 @@ export default function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <p className="text-center text-[#666] mt-10">まだ通知はありません</p>
+        <p className="text-center text-[var(--color-text-secondary)] mt-10">まだ通知はありません</p>
       ) : (
         notifications.map((n) => (
           <Link key={n.id} href={linkFor(n)} aria-label={`${n.fromUserName}${TYPE_TEXT[n.type]}${n.isRead ? "" : "（未読）"}`}>
@@ -68,19 +88,26 @@ export default function NotificationsPage() {
                 !n.isRead ? "bg-[var(--color-primary-light)]" : ""
               }`}
             >
-              <div className="w-10 h-10 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center text-sm font-bold text-[var(--color-primary)] overflow-hidden shrink-0">
-                {n.fromUserAvatarUrl ? (
-                  <img src={n.fromUserAvatarUrl} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  n.fromUserName[0]
-                )}
-              </div>
+              <span className="relative shrink-0">
+                <Avatar src={n.fromUserAvatarUrl} name={n.fromUserName} className="h-10 w-10" />
+                {(() => {
+                  const { icon: TypeIcon, className } = TYPE_ICON[n.type];
+                  return (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-white ${className}`}
+                    >
+                      <TypeIcon size={11} strokeWidth={2.5} />
+                    </span>
+                  );
+                })()}
+              </span>
               <div className="min-w-0 flex-1">
                 <p className={`text-sm ${!n.isRead ? "font-medium" : ""}`}>
                   <span className="font-semibold">{n.fromUserName}</span>
                   {TYPE_TEXT[n.type]}
                 </p>
-                <time dateTime={n.createdAt} className="mt-0.5 block text-xs text-[#666]">
+                <time dateTime={n.createdAt} className="mt-0.5 block text-xs text-[var(--color-text-secondary)]">
                   {formatRelativeTime(n.createdAt)}
                 </time>
               </div>
@@ -90,6 +117,7 @@ export default function NotificationsPage() {
                   未読
                 </span>
               )}
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
             </div>
           </Link>
         ))

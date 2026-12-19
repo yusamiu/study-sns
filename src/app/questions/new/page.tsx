@@ -23,7 +23,7 @@ export default function NewQuestionPage() {
   }
 
   if (checking) {
-    return <div className="text-center mt-10 text-[#666]">読み込み中...</div>;
+    return <div className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</div>;
   }
 
   return (
@@ -32,6 +32,7 @@ export default function NewQuestionPage() {
       submitLabel="投稿する"
       submittingLabel="投稿中..."
       onSubmit={handleSubmit}
+      onCancel={() => router.back()}
     />
   );
 }

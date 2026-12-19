@@ -12,3 +12,10 @@ CLOUDINARY_API_SECRET=""
 # EMAIL_FROM のドメインは Resend で認証済みであること。
 RESEND_API_KEY=""
 EMAIL_FROM="StuNs <noreply@example.com>"
+
+# Web Push（スマホのホーム画面への通知）。
+# 3つすべてを設定するとプッシュ通知が有効になる。
+# VAPID_SUBJECT は連絡先（mailto: か https:// のURL）。
+VAPID_PUBLIC_KEY=""
+VAPID_PRIVATE_KEY=""
+VAPID_SUBJECT="mailto:you@example.com"

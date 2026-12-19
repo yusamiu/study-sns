@@ -37,7 +37,11 @@ export async function POST(
       .delete(likes)
       .where(and(eq(likes.questionId, id), eq(likes.userId, userId)));
 
-    return Response.json({ liked: false });
+    const remaining = await db
+      .select({ id: likes.id })
+      .from(likes)
+      .where(eq(likes.questionId, id));
+    return Response.json({ liked: false, count: remaining.length });
   } else {
     await db.insert(likes).values({
       id: randomUUID(),
@@ -54,7 +58,11 @@ export async function POST(
       questionId: id,
     });
 
-    return Response.json({ liked: true });
+    const allLikes = await db
+      .select({ id: likes.id })
+      .from(likes)
+      .where(eq(likes.questionId, id));
+    return Response.json({ liked: true, count: allLikes.length });
   }
 }
 

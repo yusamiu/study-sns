@@ -45,10 +45,10 @@ export default function PasswordResetPage() {
       <h1 className="text-3xl font-bold text-center text-[var(--color-primary)] mb-2">
         StuNs
       </h1>
-      <p className="mb-8 text-center text-sm text-[#666]">パスワード再設定</p>
+      <p className="mb-8 text-center text-sm text-[var(--color-text-secondary)]">パスワード再設定</p>
 
       {available === null ? (
-        <p className="text-center text-sm text-[#666]">読み込み中...</p>
+        <p className="text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p>
       ) : !available ? (
         <p role="alert" className="text-center text-sm leading-6 text-[#3a3a3a]">
           パスワード再設定は現在利用できません。

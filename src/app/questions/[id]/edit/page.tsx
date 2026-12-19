@@ -93,7 +93,7 @@ export default function EditQuestionPage() {
   }
 
   if (!initialValues) {
-    return <p className="text-center mt-10 text-[#666]">読み込み中...</p>;
+    return <p className="text-center mt-10 text-[var(--color-text-secondary)]">読み込み中...</p>;
   }
 
   return (

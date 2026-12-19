@@ -74,7 +74,7 @@ export default function AdminPage() {
 
   useEffect(() => { void loadData(); }, []);
 
-  if (checking || loading) return <p className="mt-10 text-center text-sm text-[#666]">読み込み中...</p>;
+  if (checking || loading) return <p className="mt-10 text-center text-sm text-[var(--color-text-secondary)]">読み込み中...</p>;
 
   return (
     <main className="mx-auto min-h-screen max-w-[600px] bg-white pb-20">
@@ -88,29 +88,29 @@ export default function AdminPage() {
 
       {message ? (
         <div className="px-4 py-10 text-center">
-          <ShieldCheck size={32} className="mx-auto mb-3 text-[#666]" />
+          <ShieldCheck size={32} className="mx-auto mb-3 text-[var(--color-text-secondary)]" />
           <p className="text-sm text-[#3a3a3a]">{message}</p>
         </div>
       ) : data && (
         <div className="space-y-5 p-4">
-          <p className="text-xs text-[#666]">成功したログイン日時を記録しています。IPアドレスやパスワードは記録していません。</p>
+          <p className="text-xs text-[var(--color-text-secondary)]">成功したログイン日時を記録しています。IPアドレスやパスワードは記録していません。</p>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-[var(--color-primary-light)] p-4"><p className="text-xs text-[#666]">登録ユーザー</p><p className="mt-1 text-2xl font-bold">{data.userCount}</p></div>
-            <div className="rounded-xl bg-[var(--color-primary-light)] p-4"><p className="text-xs text-[#666]">質問投稿</p><p className="mt-1 text-2xl font-bold">{data.questionCount}</p></div>
+            <div className="rounded-xl bg-[var(--color-primary-light)] p-4"><p className="text-xs text-[var(--color-text-secondary)]">登録ユーザー</p><p className="mt-1 text-2xl font-bold">{data.userCount}</p></div>
+            <div className="rounded-xl bg-[var(--color-primary-light)] p-4"><p className="text-xs text-[var(--color-text-secondary)]">質問投稿</p><p className="mt-1 text-2xl font-bold">{data.questionCount}</p></div>
           </div>
 
           <section>
             <h2 className="mb-2 text-base font-bold">最近のログイン（最大100件）</h2>
-            {data.recentLogins.length === 0 ? <p className="rounded-lg border p-4 text-sm text-[#666]">まだログイン履歴はありません。これからのログインが記録されます。</p> : (
+            {data.recentLogins.length === 0 ? <p className="rounded-lg border p-4 text-sm text-[var(--color-text-secondary)]">まだログイン履歴はありません。これからのログインが記録されます。</p> : (
               <div className="divide-y rounded-lg border border-[var(--color-border)]">
-                {data.recentLogins.map((entry) => <div key={entry.id} className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><span className="text-sm font-semibold">{entry.name} <span className="font-normal text-[#666]">{entry.email}</span></span><time className="text-xs text-[#666]">{formatDate(entry.loggedInAt)}</time></div>)}
+                {data.recentLogins.map((entry) => <div key={entry.id} className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><span className="text-sm font-semibold">{entry.name} <span className="font-normal text-[var(--color-text-secondary)]">{entry.email}</span></span><time className="text-xs text-[var(--color-text-secondary)]">{formatDate(entry.loggedInAt)}</time></div>)}
               </div>
             )}
           </section>
 
           <section>
             <h2 className="mb-2 text-base font-bold">通報（最新100件）</h2>
-            {reports.length === 0 ? <p className="rounded-lg border p-4 text-sm text-[#666]">通報はありません。</p> : (
+            {reports.length === 0 ? <p className="rounded-lg border p-4 text-sm text-[var(--color-text-secondary)]">通報はありません。</p> : (
               <div className="space-y-3">
                 {reports.map((report) => (
                   <article key={report.id} className="rounded-lg border border-[var(--color-border)] p-3">
@@ -120,7 +120,7 @@ export default function AdminPage() {
                         <p className="mt-1 text-xs text-[#3a3a3a]">{report.reporterName} さんから {report.reportedUserName} さんへの通報</p>
                         {report.questionId && <p className="mt-1 break-words text-xs text-[#3a3a3a]">対象投稿: {report.questionTitle ?? "削除済みの投稿"}</p>}
                         {report.details && <p className="mt-2 whitespace-pre-wrap text-sm text-[#3a3a3a]">{report.details}</p>}
-                        <time className="mt-2 block text-xs text-[#666]">{formatDate(report.createdAt)}</time>
+                        <time className="mt-2 block text-xs text-[var(--color-text-secondary)]">{formatDate(report.createdAt)}</time>
                       </div>
                       <button onClick={() => updateReportStatus(report.id, report.status === "pending" ? "reviewed" : "pending")} className="shrink-0 rounded border border-[var(--color-border)] px-2 py-1 text-xs font-semibold">
                         {report.status === "pending" ? "確認済みにする" : "未確認に戻す"}
@@ -135,7 +135,7 @@ export default function AdminPage() {
           <section>
             <h2 className="mb-2 text-base font-bold">最近の登録（最大50人）</h2>
             <div className="divide-y rounded-lg border border-[var(--color-border)]">
-              {data.recentUsers.map((person) => <div key={person.id} className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><span className="text-sm font-semibold">{person.name} <span className="font-normal text-[#666]">{person.email}</span></span><time className="text-xs text-[#666]">{formatDate(person.createdAt)}</time></div>)}
+              {data.recentUsers.map((person) => <div key={person.id} className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><span className="text-sm font-semibold">{person.name} <span className="font-normal text-[var(--color-text-secondary)]">{person.email}</span></span><time className="text-xs text-[var(--color-text-secondary)]">{formatDate(person.createdAt)}</time></div>)}
             </div>
           </section>
         </div>
