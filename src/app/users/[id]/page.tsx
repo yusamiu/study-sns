@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Flag } from "lucide-react";
+import { Ban, Flag, MoreHorizontal } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import AdminBadge from "@/components/AdminBadge";
 import ProfileQuestionGrid from "@/components/ProfileQuestionGrid";
@@ -52,6 +52,7 @@ export default function UserProfilePage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [blockInfo, setBlockInfo] = useState<BlockInfo>({ blockedByMe: false, blockedMe: false });
   const [blockError, setBlockError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -128,7 +129,34 @@ export default function UserProfilePage() {
     <>
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       {/* ヘッダー */}
-      <div className="px-4 py-4 flex items-center gap-6">
+      <div className="relative px-4 py-4 flex items-center gap-6">
+        {viewerUserId && viewerUserId !== targetUserId && (
+          <div className="absolute right-2 top-2">
+            <button
+              type="button"
+              aria-label="その他の操作"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#3a3a3a] hover:bg-[var(--color-primary-light)]"
+            >
+              <MoreHorizontal size={20} />
+            </button>
+            {menuOpen && (
+              <>
+                <button type="button" aria-label="メニューを閉じる" className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
+                <div role="menu" className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white shadow-lg">
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-[var(--color-primary-light)]">
+                    <Flag size={16} />このユーザーを通報
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); handleBlock(); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50">
+                    <Ban size={16} />{blockInfo.blockedByMe ? "ブロックを解除" : "ブロック"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
         <Avatar src={targetUser.avatarUrl} name={targetUser.name} className="h-20 w-20" textClassName="text-2xl" />
 
         <div className="flex-1 flex justify-around text-center">
@@ -153,34 +181,29 @@ export default function UserProfilePage() {
         {targetUser.isPrivate && <div className="mt-1 text-xs text-[var(--color-text-secondary)]">🔒 鍵アカウント</div>}
         {targetUser.bio && <div className="text-sm text-[#3a3a3a] mt-1">{targetUser.bio}</div>}
 
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-3">
         {blockInfo.blockedByMe ? (
           <p className="rounded bg-[#f5f5f5] px-3 py-2 text-center text-sm text-[var(--color-text-secondary)]">ブロック中です。このユーザーの投稿とメッセージは表示されません。</p>
         ) : (
-          <>
+          <div className="flex gap-2">
             <button
               onClick={handleFollow}
               disabled={following}
-              className={`w-full rounded py-2 text-sm font-semibold ${
+              className={`flex-1 rounded-lg py-2 text-sm font-semibold ${
                 followInfo?.status === "accepted" || followInfo?.status === "pending"
                   ? "border border-[var(--color-border)] text-[#3a3a3a]"
                   : "bg-[var(--color-primary)] text-white"
               }`}
             >
-              {followInfo?.status === "accepted" && "フォロー中（タップで解除）"}
-              {followInfo?.status === "pending" && "申請中（タップで取消）"}
+              {followInfo?.status === "accepted" && "フォロー中"}
+              {followInfo?.status === "pending" && "申請中"}
               {(!followInfo || followInfo.status === "none") && "フォローする"}
             </button>
-            {viewerUserId && viewerUserId !== targetUserId && <button onClick={handleStartMessage} disabled={messaging} className="w-full rounded border border-[var(--color-primary)] py-2 text-sm font-semibold text-[var(--color-primary)] disabled:opacity-60">{messaging ? "準備中..." : "メッセージ"}</button>}
-            {viewerUserId && viewerUserId !== targetUserId && <button onClick={() => setReportOpen(true)} className="flex w-full items-center justify-center gap-2 rounded border border-[var(--color-border)] py-2 text-sm text-[#3a3a3a]"><Flag size={16} />このユーザーを通報</button>}
-          </>
+            {/* 鍵アカウントはフォロー承認済みの場合のみメッセージ可（API側でも403で制限） */}
+            {viewerUserId && viewerUserId !== targetUserId && (!targetUser.isPrivate || followInfo?.status === "accepted") && <button onClick={handleStartMessage} disabled={messaging} className="flex-1 rounded-lg border border-[var(--color-primary)] py-2 text-sm font-semibold text-[var(--color-primary)] disabled:opacity-60">{messaging ? "準備中..." : "メッセージ"}</button>}
+          </div>
         )}
-        {viewerUserId && viewerUserId !== targetUserId && (
-          <button onClick={handleBlock} className="w-full rounded border border-red-200 py-2 text-sm font-semibold text-red-700">
-            {blockInfo.blockedByMe ? "ブロックを解除" : "ブロック"}
-          </button>
-        )}
-        {blockError && <p role="alert" className="text-sm text-red-600">{blockError}</p>}
+        {blockError && <p role="alert" className="mt-2 text-sm text-red-600">{blockError}</p>}
         </div>
         {messageError && <p className="mt-2 text-sm text-red-500">{messageError}</p>}
       </div>
