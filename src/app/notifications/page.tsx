@@ -75,7 +75,7 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-[480px] mx-auto min-h-screen bg-white">
       <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-border)] px-4 py-3">
-        <h1 className="text-lg font-bold">お知らせ</h1>
+        <h1 className="text-lg font-bold">通知</h1>
       </div>
 
       {notifications.length === 0 ? (

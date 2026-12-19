@@ -4,26 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import Avatar from "@/components/Avatar";
+import { formatRelativeTime } from "@/lib/formatRelativeTime";
 
 type ConversationSummary = {
   conversationId: string;
   partnerId: string;
   partnerName: string;
+  partnerAvatarUrl: string | null;
   latestMessageBody: string | null;
   latestMessageAt: string;
   unreadCount: number;
 };
 
-function formatMessageTime(value: string) {
-  const date = new Date(value);
-  const now = new Date();
-  const time = date.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-  if (date.toDateString() === now.toDateString()) return `今日 ${time}`;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return `昨日 ${time}`;
-  return `${date.getMonth() + 1}/${date.getDate()} ${time}`;
-}
 
 export default function MessagesPage() {
   const { checking } = useRequireAuth();
@@ -79,16 +72,14 @@ export default function MessagesPage() {
       ) : (
         filteredConversations.map((c) => (
           <Link key={c.conversationId} href={`/messages/${c.conversationId}`}>
-            <div className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-primary-light)]">
-              <div className="w-14 h-14 rounded-full bg-[var(--color-primary-light)] flex items-center justify-center text-lg font-bold text-[var(--color-primary)] shrink-0">
-                {c.partnerName[0]}
-              </div>
+            <div className={`flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-primary-light)] ${c.unreadCount > 0 ? "bg-[var(--color-primary-light)]" : ""}`}>
+              <Avatar src={c.partnerAvatarUrl} name={c.partnerName} className="h-14 w-14" textClassName="text-lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="truncate font-semibold text-sm">{c.partnerName}</div>
-                  <time dateTime={c.latestMessageAt} className="shrink-0 text-xs text-[var(--color-text-secondary)]">{formatMessageTime(c.latestMessageAt)}</time>
+                  <time dateTime={c.latestMessageAt} className="shrink-0 text-xs text-[var(--color-text-secondary)]">{formatRelativeTime(c.latestMessageAt)}</time>
                 </div>
-                <div className="text-sm text-[var(--color-text-secondary)] truncate">
+                <div className={`truncate text-sm ${c.unreadCount > 0 ? "font-semibold" : "text-[var(--color-text-secondary)]"}`}>
                   {c.latestMessageBody ?? "画像を送信しました"}
                 </div>
               </div>

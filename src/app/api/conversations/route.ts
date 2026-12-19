@@ -49,6 +49,7 @@ export async function GET() {
         conversationId: convo.id,
         partnerId,
         partnerName: partner[0]?.name ?? "不明なユーザー",
+        partnerAvatarUrl: partner[0]?.avatarUrl ?? null,
         latestMessageBody: latestMessages[0]?.body ?? null,
         latestMessageAt: latestMessages[0]?.createdAt ?? convo.createdAt,
         unreadCount: unread.count,

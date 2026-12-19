@@ -19,14 +19,14 @@ export default function Avatar({
 }) {
   return (
     <span
-      className={`relative block aspect-square shrink-0 overflow-hidden rounded-full bg-[var(--color-primary-light)] ${className}`}
+      className={`relative block aspect-square shrink-0 overflow-hidden rounded-full bg-[var(--color-primary-light)] ring-1 ring-black/15 ${className}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt=""
-          className="absolute inset-0 block h-full w-full object-cover"
+          className="absolute inset-0 block h-full w-full rounded-full object-cover"
         />
       ) : (
         <span

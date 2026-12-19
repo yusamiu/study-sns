@@ -11,7 +11,7 @@ type SearchResult = {
   avatarUrl: string | null;
 };
 
-export default function UserSearch({ autoFocus = false }: { autoFocus?: boolean }) {
+export default function UserSearch({ autoFocus = false, onQueryChange }: { autoFocus?: boolean; onQueryChange?: (query: string) => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -19,6 +19,7 @@ export default function UserSearch({ autoFocus = false }: { autoFocus?: boolean 
 
   async function handleSearch(value: string) {
     setQuery(value);
+    onQueryChange?.(value);
     if (!value.trim()) {
       setResults([]);
       setSearched(false);

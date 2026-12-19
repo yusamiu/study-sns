@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, CheckCircle2, ChevronLeft, Flag, Heart, Pencil, Trash2, X } from "lucide-react";
+import { Ban, CheckCircle2, ChevronLeft, Flag, Heart, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import ReportDialog from "@/components/ReportDialog";
 import LinkifiedText from "@/components/LinkifiedText";
 import Avatar from "@/components/Avatar";
@@ -66,6 +66,7 @@ export default function QuestionDetailPage() {
   const [blockingAuthor, setBlockingAuthor] = useState(false);
   const [commentSortOrder, setCommentSortOrder] = useState<CommentSortOrder>("newest");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const commentInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -234,25 +235,45 @@ export default function QuestionDetailPage() {
           <ChevronLeft size={20} className="text-[var(--color-primary)]" />
         </button>
         <h1 className="text-sm font-semibold">投稿</h1>
-        {viewerUserId === question.userId && (
-          <div className="ml-auto flex items-center">
-            <Link href={`/questions/${id}/edit`} aria-label="投稿を編集" className="flex min-h-9 items-center gap-1 rounded-full border border-[var(--color-border)] px-3 text-sm font-semibold text-[#3a3a3a]">
-              <Pencil size={15} />編集
-            </Link>
-            <button type="button" onClick={handleDelete} disabled={deleting} aria-label="投稿を削除" className="ml-1 flex min-h-9 items-center gap-1 rounded-full px-2 text-sm text-[var(--color-text-secondary)] disabled:opacity-50">
-              <Trash2 size={15} />{deleting ? "削除中..." : "削除"}
+        {viewerUserId && (
+          <div className="relative ml-auto">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label="投稿のメニュー"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#3a3a3a] hover:bg-[var(--color-primary-light)]"
+            >
+              <MoreHorizontal size={20} />
             </button>
+            {menuOpen && (
+              <>
+                <button type="button" aria-label="メニューを閉じる" className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
+                <div role="menu" className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white shadow-lg">
+                  {viewerUserId === question.userId ? (
+                    <>
+                      <Link href={`/questions/${id}/edit`} role="menuitem" className="flex items-center gap-2 px-4 py-3 text-sm font-semibold hover:bg-[var(--color-primary-light)]">
+                        <Pencil size={16} />編集
+                      </Link>
+                      <button type="button" role="menuitem" disabled={deleting} onClick={() => { setMenuOpen(false); handleDelete(); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                        <Trash2 size={16} />{deleting ? "削除中..." : "削除"}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold hover:bg-[var(--color-primary-light)]">
+                        <Flag size={16} />通報
+                      </button>
+                      <button type="button" role="menuitem" disabled={blockingAuthor} onClick={() => { setMenuOpen(false); handleBlockAuthor(); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                        <Ban size={16} />{blockingAuthor ? "処理中..." : "ブロック"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </div>
-        )}
-        {viewerUserId && viewerUserId !== question.userId && (
-          <button type="button" onClick={() => setReportOpen(true)} aria-label="投稿を通報" className="ml-auto flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--color-text-secondary)]">
-            <Flag size={16} />通報
-          </button>
-        )}
-        {viewerUserId && viewerUserId !== question.userId && (
-          <button type="button" onClick={handleBlockAuthor} disabled={blockingAuthor} aria-label="投稿者をブロック" className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-700 disabled:opacity-50">
-            <Ban size={16} />{blockingAuthor ? "処理中..." : "ブロック"}
-          </button>
         )}
       </div>
 

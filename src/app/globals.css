@@ -76,3 +76,18 @@ body {
     min-height: calc(100dvh - 56px - env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* PC表示: 中央カラムを広げ、ボトムナビ分の余白をなくす */
+@media (min-width: 768px) {
+  .app-shell {
+    padding-bottom: 0;
+  }
+  .app-main > div {
+    max-width: 600px !important;
+    margin-inline: auto;
+    border-inline: 1px solid var(--color-border);
+  }
+  .app-main--conversation > div {
+    max-width: 600px !important;
+  }
+}
